@@ -180,7 +180,7 @@ nav.bn .plus svg{stroke:#fff;width:28px;height:28px;stroke-width:2.4}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 /* оновлення: якщо на сервері новіша версія, перезавантажуємось на свіжу копію */
-const APP_VER='10';
+const APP_VER='11';
 let verBusy=false;
 function checkVer(){if(verBusy)return;verBusy=true;fetch(location.pathname+'?ver='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{verBusy=false;const m=t.match(/APP_VER='(\d+)'/);if(!m||m[1]===APP_VER)return;
   const go=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);
@@ -311,7 +311,8 @@ function profileBody(){
   <div class="card"><h3>Налаштування</h3>
    <div class="rowl"><div class="grow"><b>Імена й хто я</b><small>${esc(cfg.a)} і ${esc(cfg.b)}</small></div><button class="btn sm" data-act="set">Змінити</button></div>
    <div class="rowl"><div class="grow"><b>Фото профілю</b><small>Видно вам обом</small></div><button class="btn sm" data-act="avatar">${okImg(cfg[me+'Img'])?'Замінити':'Додати'}</button></div>
-   <div class="rowl"><div class="grow"><b>Спільна хмара</b><small>${esc(stText)}</small></div><button class="btn sm" data-act="share">${code?'Посилання':'Під’єднати'}</button></div></div>`;
+   <div class="rowl"><div class="grow"><b>Спільна хмара</b><small>${esc(stText)}${code?' · код '+esc(code.slice(0,6))+'…':''}</small></div><button class="btn sm" data-act="share">${code?'Посилання':'Під’єднати'}</button></div>
+   <div class="rowl"><div class="grow"><b>Інший список</b><small>Встав посилання чи код, щоб перейти на інший спільний список</small></div><button class="btn sm" data-act="join">Вставити</button></div></div>`;
 }
 function body(){const m=$('#main');m.innerHTML=view==='home'?homeBody():view==='events'?eventsBody():profileBody();const s=$('#sort');if(s)s.onchange=e=>{sort=e.target.value;try{localStorage.setItem('wl-sort',sort)}catch(er){}body()}}
 function navState(){document.querySelectorAll('nav.bn [data-nav]').forEach(b=>{const n=b.dataset.nav;b.classList.toggle('on',(n==='mine'&&view==='home'&&tab!==other(me))||(n==='her'&&view==='home'&&me&&tab===other(me))||(n===view))});$('#nherName').textContent=me?nm(other(me)):'Кохана'}
@@ -335,7 +336,7 @@ function setupDlg(){
    <form id="jf" style="margin-top:18px"><div class="f"><label for="jc">Або встав посилання, яке тобі надіслали</label><input id="jc" placeholder="https://…#k=…" autocomplete="off"></div><div class="dact"><button type="button" class="btn ghost" id="jx">Пізніше</button><button class="btn">Приєднатися</button></div></form>`);
   $('#jx').onclick=closeDlg;
   $('#mk').onclick=()=>{rememberCode(newCode());connect();shareDlg(true)};
-  $('#jf').onsubmit=e=>{e.preventDefault();const m=$('#jc').value.trim().match(/([A-Za-z0-9]{24,64})\s*$/);if(!m){toast('Не схоже на посилання списку');return}rememberCode(m[1]);ov.classList.remove('open');connect();toast('Під’єднано до вашого списку')};
+  $('#jf').onsubmit=e=>{e.preventDefault();const m=$('#jc').value.trim().match(/([A-Za-z0-9]{24,64})\s*$/);if(!m){toast('Не схоже на посилання списку');return}if(m[1]!==code){W=[];keepLocal()}rememberCode(m[1]);ov.classList.remove('open');connect();render();toast('Під’єднано до списку')};
 }
 function shareDlg(fresh){
   const u=shareUrl();
@@ -447,6 +448,7 @@ $('#main').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   else if(d.act==='set')setDlg();
   else if(d.act==='avatar')pickAvatar(me);
   else if(d.act==='share')code?shareDlg(false):setupDlg();
+  else if(d.act==='join')setupDlg();
 });
 
 /* ---------- як окремий додаток ---------- */
