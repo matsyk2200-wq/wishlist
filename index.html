@@ -121,6 +121,8 @@ main{position:relative;margin-top:-30px;padding:0 18px calc(110px + env(safe-are
 .rowl{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.rowl:first-of-type{border-top:0}
 .rowl .grow{flex:1}.rowl small{display:block;color:var(--mute);font-size:13px}
 .hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+.rmd{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}.rmd button{display:flex;gap:12px;align-items:center;text-align:left;border:0;border-radius:18px;padding:12px 14px;background:linear-gradient(135deg,light-dark(#fff1e8,#3a2427),light-dark(#ffe1d3,#43282c));box-shadow:var(--sh)}.rmd button>span:first-child{font-size:24px}.rmd b{display:block;font-size:15px}.rmd small{display:block;font-size:13px;color:var(--mute)}
+.rmd+.tabs{margin-top:0}
 #inst{position:relative;z-index:3;margin:-30px 18px 14px;padding:14px 16px;border-radius:18px;background:var(--card);box-shadow:var(--shH);font-size:14px;line-height:1.45}
 #inst b{display:block;font-size:15px;margin-bottom:4px}#inst ol{margin:6px 0 0;padding-left:20px}#inst button{position:absolute;top:8px;right:8px;width:34px;height:34px;border:0;border-radius:10px;background:var(--soft);font-size:18px;line-height:1}
 #inst+main{margin-top:0}
@@ -180,11 +182,11 @@ nav.bn .plus svg{stroke:#fff;width:28px;height:28px;stroke-width:2.4}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 /* оновлення: якщо на сервері новіша версія, перезавантажуємось на свіжу копію */
-const APP_VER='11';
+const APP_VER='12';
 let verBusy=false;
 function checkVer(){if(verBusy)return;verBusy=true;fetch(location.pathname+'?ver='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{verBusy=false;const m=t.match(/APP_VER='(\d+)'/);if(!m||m[1]===APP_VER)return;
   const go=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);
-  const busy=()=>document.getElementById('ov')?.classList.contains('open')||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'');
+  const busy=()=>(window.__wlBusy>0)||document.getElementById('ov')?.classList.contains('open')||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'');
   if(!busy()){go();return}
   const iv=setInterval(()=>{if(!busy()){clearInterval(iv);go()}},2000)}).catch(()=>{verBusy=false})}
 checkVer();
@@ -242,16 +244,36 @@ function setStatus(m,t){const s=$('#status');s.className='dotS '+m;s.title=t;stT
 $('#status').onclick=()=>toast(stText);
 
 /* ---------- storage ---------- */
-async function put(w){const i=W.findIndex(x=>x.id===w.id);if(i<0)W.push(w);else W[i]=w;keepLocal();render();
-  if(mode==='cloud'){try{await col.doc(w.id).set(w)}catch(e){fail(e)}}}
-async function del(id){W=W.filter(x=>x.id!==id);keepLocal();render();if(mode==='cloud'){try{await col.doc(id).delete()}catch(e){fail(e)}}}
-async function saveCfg(){keepLocal();render();if(mode==='cloud'&&cfgRef){try{await cfgRef.set(cfg)}catch(e){fail(e)}}}
+window.__wlBusy=0;
+async function cloud(fn){window.__wlBusy++;try{await fn()}catch(e){fail(e)}finally{window.__wlBusy--}}
+async function put(w){w={...w,upd:Date.now()};const i=W.findIndex(x=>x.id===w.id);if(i<0)W.push(w);else W[i]=w;keepLocal();render();
+  if(mode==='cloud')await cloud(()=>col.doc(w.id).set(w))}
+async function del(id){W=W.filter(x=>x.id!==id);keepLocal();render();if(mode==='cloud')await cloud(()=>col.doc(id).delete())}
+async function saveCfg(){cfg.at=Date.now();keepLocal();render();if(mode==='cloud'&&cfgRef)await cloud(()=>cfgRef.set(cfg))}
 function fail(e){const c=e&&e.code||'';if(c==='resource-exhausted')toast('Безкоштовний ліміт на сьогодні вичерпано, спробуй завтра');else if(c==='permission-denied')toast('Хмара не пускає: перевір анонімний вхід і правила Firestore');else if(c==='invalid-argument')toast('Завелике фото: спробуй інше');else toast('Немає зв’язку: збережу, щойно з’явиться інтернет')}
 
 /* ---------- pieces ---------- */
 const avatar=(w,cls='')=>{const im=okImg(cfg[w+'Img']);return `<span class="av ${cls}">${im?`<img src="${im}" alt="">`:esc((nm(w)||'?').charAt(0).toUpperCase())}</span>`};
 function nextEv(e){const t=new Date();t.setHours(0,0,0,0);const d=parseD(e.d);if(isNaN(d))return null;if(!e.rep)return d;let n=new Date(t.getFullYear(),d.getMonth(),d.getDate());if(n<t)n=new Date(t.getFullYear()+1,d.getMonth(),d.getDate());return n}
 const daysTo=d=>{const t=new Date();t.setHours(0,0,0,0);return Math.round((d-t)/864e5)};
+const evName=e=>e.t+(e.who&&e.who!=='both'?' · '+nm(e.who):'');
+function icsText(list){const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Nash wishlist//UK','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
+  const f=s=>String(s).replace(/[\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n');const st=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+  list.forEach(e=>{const d=String(e.d).replace(/-/g,''),n=parseD(e.d);const nx=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1);
+    L.push('BEGIN:VEVENT','UID:'+e.id+'@nash-wishlist','DTSTAMP:'+st,'DTSTART;VALUE=DATE:'+d,'DTEND;VALUE=DATE:'+dkey(nx).replace(/-/g,''),'SUMMARY:'+f('🎁 '+evName(e)));
+    if(e.rep)L.push('RRULE:FREQ=YEARLY');
+    L.push('BEGIN:VALARM','ACTION:DISPLAY','TRIGGER:-P13DT15H','DESCRIPTION:'+f('Через 2 тижні '+evName(e)+': час підготувати подарунок'),'END:VALARM');
+    L.push('BEGIN:VALARM','ACTION:DISPLAY','TRIGGER:-PT15H','DESCRIPTION:'+f('Завтра '+evName(e)),'END:VALARM');
+    L.push('END:VEVENT')});
+  L.push('END:VCALENDAR');return L.join('\r\n')}
+async function toCalendar(list){if(!list.length){toast('Немає подій');return}const txt=icsText(list),name='podii.ics';
+  try{const file=new File([txt],name,{type:'text/calendar'});if(navigator.canShare&&navigator.canShare({files:[file]})&&!/iPhone|iPad|iPod/.test(navigator.userAgent)){await navigator.share({files:[file],title:'Події'});return}}catch(e){if(e&&e.name==='AbortError')return}
+  const a=document.createElement('a');a.href='data:text/calendar;charset=utf-8,'+encodeURIComponent(txt);a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
+  toast('Натисни «Додати все», щоб події з нагадуваннями з’явились у Календарі')}
+function soonList(){return (cfg.ev||[]).map(e=>({e,n:nextEv(e)})).filter(o=>o.n).map(o=>({...o,d:daysTo(o.n)})).filter(o=>o.d>=0&&o.d<=14&&o.e.who!==me).sort((a,b)=>a.d-b.d)}
+function remindBar(){const l=soonList();try{if('setAppBadge' in navigator)(l.length?navigator.setAppBadge(l.length):navigator.clearAppBadge()).catch(()=>{})}catch(e){}
+  if(!l.length)return'';return `<div class="rmd">${l.slice(0,2).map(({e,d})=>{const gift=W.some(x=>x.res===me&&!x.got&&x.occ&&x.occ.trim().toLowerCase()===e.t.trim().toLowerCase());
+   return `<button data-nav2="events"><span>${d<=1?'⏰':'🎁'}</span><span><b>${esc(d===0?'Сьогодні':d===1?'Завтра':'Через '+d+' '+plural(d,'день','дні','днів'))}: ${esc(evName(e))}</b><small>${gift?'Подарунок уже обрано ✓':d<=1?'Перевір, чи все готово':'Час підготувати подарунок'}</small></span></button>`}).join('')}</div>`}
 
 function head(){
   const h=$('#head');
@@ -284,7 +306,7 @@ function homeBody(){
   const S={prio:(a,b)=>(+b.prio||2)-(+a.prio||2)||(b.at||0)-(a.at||0),new:(a,b)=>(b.at||0)-(a.at||0),cheap:(a,b)=>num(a.price)-num(b.price),dear:(a,b)=>num(b.price)-num(a.price)};
   l.sort(S[sort]||S.prio);
   const own=tab===me||tab==='both';
-  return `<div class="tabs">${order.map(w=>`<button data-t="${w}" class="${tab===w?'on':''}">${esc(w===me?'Моє':nm(w))}</button>`).join('')}</div>
+  return remindBar()+`<div class="tabs">${order.map(w=>`<button data-t="${w}" class="${tab===w?'on':''}">${esc(w===me?'Моє':nm(w))}</button>`).join('')}</div>
   <div class="bar"><button class="chip ${flt==='open'?'on':''}" data-f="open">Бажання</button><button class="chip ${flt==='got'?'on':''}" data-f="got">Здійснені</button>
    <select class="sort" id="sort" aria-label="Сортування">${[['prio','Найбажаніші'],['new','Нові'],['cheap','Дешевші'],['dear','Дорожчі']].map(([v,t])=>`<option value="${v}" ${sort===v?'selected':''}>${t}</option>`).join('')}</select></div>
   ${used.length>1?`<div class="cats"><button class="chip ${cat?'':'on'}" data-c="">Усі</button>${used.map(k=>`<button class="chip ${cat===k?'on':''}" data-c="${k}">${esc(CATS[k][0])}</button>`).join('')}</div>`:''}
@@ -298,8 +320,8 @@ function eventsBody(){
     return `<div class="ev"><div class="evd"><b>${n.getDate()}</b><small>${esc(n.toLocaleDateString('uk-UA',{month:'short'}).replace('.',''))}</small></div>
      <div class="evb"><h4>${esc(e.t)}</h4><p><span class="${d<=14?'soon':''}">${d===0?'Сьогодні! 🎉':d===1?'Завтра':'Через '+d+' '+plural(d,'день','дні','днів')}</span>${e.who&&e.who!=='both'?' · '+esc(nm(e.who)):''}${mineToGive.length?' · ти даруєш '+mineToGive.length:''}</p>
      ${ws.length?`<div class="evw">${ws.slice(0,4).map(x=>`<span>${esc(x.who==='both'?'Разом':nm(x.who))}: ${esc(x.title.slice(0,28))}</span>`).join('')}${ws.length>4?`<span>ще ${ws.length-4}</span>`:''}</div>`:''}</div>
-     <button class="btn sm ghost" data-eved="${esc(e.id)}" aria-label="Змінити подію">Змінити</button></div>`};
-  return `<div class="dact" style="justify-content:flex-start;margin-top:0"><button class="btn main" data-act="evadd">+ Подія</button></div>
+     <div style="display:flex;flex-direction:column;gap:6px"><button class="btn sm" data-cal="${esc(e.id)}">В Календар</button><button class="btn sm ghost" data-eved="${esc(e.id)}">Змінити</button></div></div>`};
+  remindBar();return `<div class="dact" style="justify-content:flex-start;margin-top:0"><button class="btn main" data-act="evadd">+ Подія</button>${(cfg.ev||[]).length?'<button class="btn" data-act="calall">Усі в Календар</button>':''}</div><p class="hint" style="margin:8px 0 0">У Календарі будуть нагадування: за 2 тижні (підготувати подарунок) і за день, о 9:00.</p>
    ${ev.length?ev.map(item).join(''):`<div class="empty"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="12" width="48" height="44" rx="8"/><path d="M8 26h48M20 6v10M44 6v10"/></svg><h3>Подій поки немає</h3><p>Додай дні народження, річницю чи свята. У бажаннях вкажи той самий привід, і вони з’являться тут.</p></div>`}
    ${old.length?`<p class="hint">Минулі разові події: ${old.map(e=>esc(e.t)).join(', ')}</p>`:''}`;
 }
@@ -325,7 +347,7 @@ function closeDlg(){if(!me)return;ov.classList.remove('open')}
 ov.addEventListener('click',e=>{if(e.target===ov)closeDlg()});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeDlg()});
 let tT=null,tU=null;
-function toast(m,undo){$('#tmsg').textContent=m;tU=undo||null;$('#tundo').hidden=!undo;$('#toast').classList.add('show');clearTimeout(tT);tT=setTimeout(()=>$('#toast').classList.remove('show'),4200)}
+function toast(m,undo){$('#tundo').textContent='Скасувати';$('#tmsg').textContent=m;tU=undo||null;$('#tundo').hidden=!undo;$('#toast').classList.add('show');clearTimeout(tT);tT=setTimeout(()=>$('#toast').classList.remove('show'),4200)}
 $('#tundo').onclick=()=>{tU&&tU();$('#toast').classList.remove('show')};
 
 function whoDlg(){openDlg(`<h3>Хто ти?</h3><p class="hint" style="margin:-6px 0 14px">Так застосунок знатиме, який список твій, і сховає від тебе, що тобі збираються подарувати.</p><div class="whoP"><button data-me="a">${avatar('a')}${esc(cfg.a)}</button><button data-me="b">${avatar('b')}${esc(cfg.b)}</button></div>`)}
@@ -408,8 +430,9 @@ function evForm(e){
   $('#ex').onclick=closeDlg;
   if($('#edel'))$('#edel').onclick=()=>{const old=cfg.ev;cfg={...cfg,ev:(cfg.ev||[]).filter(v=>v.id!==e.id)};ov.classList.remove('open');saveCfg();toast('Подію видалено',()=>{cfg={...cfg,ev:old};saveCfg()})};
   $('#ef').onsubmit=ev=>{ev.preventDefault();const t=$('#et').value.trim(),d=$('#ed').value;if(!t||!/^\d{4}-\d{2}-\d{2}$/.test(d))return;
-    const ne={...e,t,d,rep:$('#er').checked,who:dlg.querySelector('input[name=ew]:checked').value};const l=(cfg.ev||[]).filter(v=>v.id!==e.id);l.push(ne);cfg={...cfg,ev:l.slice(-50)};ov.classList.remove('open');saveCfg();toast(n?'Подію додано':'Збережено')};
+    const ne={...e,t,d,rep:$('#er').checked,who:dlg.querySelector('input[name=ew]:checked').value};const l=(cfg.ev||[]).filter(v=>v.id!==e.id);l.push(ne);cfg={...cfg,ev:l.slice(-50)};ov.classList.remove('open');saveCfg();if(n)toastCal(ne);else toast('Збережено')};
 }
+function toastCal(e){$('#tmsg').textContent='Подію додано. Додати нагадування в Календар?';tU=()=>toCalendar([e]);$('#tundo').textContent='В Календар';$('#tundo').hidden=false;$('#toast').classList.add('show');clearTimeout(tT);tT=setTimeout(()=>{$('#toast').classList.remove('show');$('#tundo').textContent='Скасувати'},7000)}
 function setDlg(){
   openDlg(`<h3>Налаштування</h3><form id="cf">
    <div class="two"><div class="f"><label for="na">Перше ім’я</label><input id="na" maxlength="24" value="${esc(cfg.a)}"></div><div class="f"><label for="nb">Друге ім’я</label><input id="nb" maxlength="24" value="${esc(cfg.b)}"></div></div>
@@ -444,6 +467,9 @@ $('#main').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   else if(d.open){const x=W.find(v=>v.id===d.open);if(x)detail(x)}
   else if(d.eved){const ev=(cfg.ev||[]).find(v=>v.id===d.eved);if(ev)evForm(ev)}
   else if(d.act==='evadd')evForm();
+  else if(d.act==='calall')toCalendar(cfg.ev||[]);
+  else if(d.cal){const ev=(cfg.ev||[]).find(v=>v.id===d.cal);if(ev)toCalendar([ev])}
+  else if(d.nav2){view=d.nav2;render();scrollTo({top:0})}
   else if(d.act==='who')whoDlg();
   else if(d.act==='set')setDlg();
   else if(d.act==='avatar')pickAvatar(me);
@@ -463,7 +489,7 @@ $('#main').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 setStatus('local','Збережено на цьому пристрої');
 let unsubs=[];
 function readCfg(d){const ev=Array.isArray(d.ev)?d.ev.filter(e=>e&&typeof e.t==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(e.d)).slice(0,50):[];
-  return {a:String(d.a||'Влад').slice(0,24),b:String(d.b||'Кохана').slice(0,24),aImg:okImg(d.aImg),bImg:okImg(d.bImg),ev}}
+  return {a:String(d.a||'Влад').slice(0,24),b:String(d.b||'Кохана').slice(0,24),aImg:okImg(d.aImg),bImg:okImg(d.bImg),ev,at:+d.at||0}}
 function connect(){
   unsubs.forEach(f=>f());unsubs=[];
   if(!code||!db)return;
@@ -471,14 +497,19 @@ function connect(){
   col=db.collection('lists/'+code+'/wishes');cfgRef=db.doc('lists/'+code+'/meta/cfg');
   const lt=setTimeout(()=>setStatus('local','Немає зв’язку, показую збережене'),10000);
   let first=true,cfgFirst=true;
-  unsubs.push(cfgRef.onSnapshot(s=>{if(s.exists){cfg=readCfg(s.data());keepLocal();render()}else if(cfgFirst&&!s.metadata.fromCache){cfgRef.set(cfg).catch(()=>{})}if(!s.metadata.fromCache)cfgFirst=false},()=>{}));
+  unsubs.push(cfgRef.onSnapshot(s=>{const srv=!s.metadata.fromCache;
+    if(s.exists){const r=readCfg(s.data());if(cfgFirst&&srv&&(cfg.at||0)>(r.at||0)){cloud(()=>cfgRef.set(cfg))}else{cfg=r;keepLocal();render()}}
+    else if(cfgFirst&&srv){cloud(()=>cfgRef.set(cfg))}
+    if(srv)cfgFirst=false},()=>{}));
   unsubs.push(col.onSnapshot({includeMetadataChanges:true},snap=>{
-    if(!snap.metadata.fromCache){clearTimeout(lt);setStatus('cloud',snap.metadata.hasPendingWrites?'Зберігаю…':'Синхронізовано')}
+    if(!snap.metadata.fromCache){clearTimeout(lt);setStatus('cloud',snap.metadata.hasPendingWrites?'Зберігаю…':'Синхронізовано');if(!snap.metadata.hasPendingWrites&&!first){try{localStorage.setItem('wl-sync-'+code,String(Date.now()))}catch(e){}}}
     const remote=snap.docs.map(d=>({...d.data(),id:d.id})).filter(x=>x&&typeof x.title==='string'&&['a','b','both'].includes(x.who));
     if(first&&!snap.metadata.fromCache){first=false;
-      const ids=new Set(remote.map(x=>x.id)),loc=W.filter(x=>!ids.has(x.id));
-      if(loc.length&&!remote.length)loc.forEach(x=>col.doc(x.id).set(x).catch(()=>{}));
-      W=remote.length?remote:W;keepLocal();render();return}
+      let ls=0;try{ls=+localStorage.getItem('wl-sync-'+code)||0}catch(e){}
+      const rm=new Map(remote.map(x=>[x.id,x]));
+      const up=W.filter(x=>{const r=rm.get(x.id);return r?(x.upd||0)>(r.upd||0)&&(x.upd||0)>ls:(!remote.length||(x.upd||x.at||0)>ls)});
+      up.forEach(x=>{rm.set(x.id,x);cloud(()=>col.doc(x.id).set(x))});
+      W=[...rm.values()];keepLocal();render();return}
     if(!snap.metadata.fromCache||remote.length){W=remote;keepLocal();render()}
   },err=>{clearTimeout(lt);mode='local';setStatus('local',err&&err.code==='permission-denied'?'Хмара не пускає: перевір правила':'Збережено на цьому пристрої')}));
 }
