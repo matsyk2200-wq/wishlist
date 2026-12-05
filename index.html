@@ -48,19 +48,19 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 </head>
 <body>
 <style>
-.hero{position:relative;padding:calc(14px + env(safe-area-inset-top)) 18px 46px;background:linear-gradient(180deg,#fbbf9f 0%,#f8b096 45%,light-dark(#fde3d4,#3a2226) 100%);overflow:hidden;isolation:isolate}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .hero{background:linear-gradient(180deg,#6b3a35 0%,#4d2a2f 50%,#1a1214 100%)}}
-:root[data-theme=dark] .hero{background:linear-gradient(180deg,#6b3a35 0%,#4d2a2f 50%,#1a1214 100%)}
-.hero::before{content:"";position:absolute;width:340px;height:340px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.45),transparent 65%);top:-160px;right:-90px;z-index:-1}
-.top{display:flex;align-items:center;gap:10px}
+.hero{position:relative;padding:calc(6px + env(safe-area-inset-top)) 18px 48px;background:linear-gradient(180deg,#f7b293 0%,#f8b79c 38%,#fbd2bf 72%,#fff8f3 100%);overflow:hidden;isolation:isolate}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .hero{background:linear-gradient(180deg,#5e3330 0%,#4a282c 45%,#2c1a1d 75%,#1a1214 100%)}}
+:root[data-theme=dark] .hero{background:linear-gradient(180deg,#5e3330 0%,#4a282c 45%,#2c1a1d 75%,#1a1214 100%)}
+
+.top{display:flex;align-items:center;gap:10px;min-height:48px}
 .logo{flex:1;display:flex;align-items:center;gap:10px}
 .logo i{flex:none;width:36px;height:36px;border-radius:11px;background:var(--mint);display:grid;place-items:center}
 .logo i svg{width:20px;stroke:var(--mintInk);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .logo h1{font-size:clamp(24px,6.6vw,32px);color:#fff;text-shadow:0 2px 12px rgba(170,70,40,.28);white-space:nowrap}
-.dotS{flex:none;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.55);display:grid;place-items:center;border:0;padding:0}
+.dotS{flex:none;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.55);display:grid;place-items:center;border:0;padding:0}
 .dotS i{width:10px;height:10px;border-radius:50%;background:#f5b041}.dotS.cloud i{background:#4cc38a}
 .ib{flex:none;width:44px;height:44px;border-radius:14px;border:0;background:rgba(255,255,255,.65);display:grid;place-items:center;color:#5b3a2c}
-.me{display:flex;align-items:center;gap:12px;margin:18px 0 14px}
+.me{display:flex;align-items:center;gap:14px;margin:16px 0 16px}
 .av{flex:none;width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,#ffe2cf,#f6b19b);display:grid;place-items:center;font-weight:800;font-size:24px;color:#a2513c;overflow:hidden;border:3px solid rgba(255,255,255,.85);box-shadow:var(--sh);padding:0}
 .av img{width:100%;height:100%;object-fit:cover}
 .avs{display:flex}.avs .av{width:50px;height:50px;font-size:20px}.avs .av+.av{margin-left:-16px}
@@ -85,15 +85,15 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 </header>
 
 <style>
-main{position:relative;margin-top:-30px;padding:0 18px calc(110px + env(safe-area-inset-bottom));z-index:2}
+main{position:relative;margin-top:-30px;padding:0 18px calc(100px + env(safe-area-inset-bottom));z-index:2}
 .tabs{display:flex;gap:4px;padding:5px;border-radius:18px;background:var(--card);box-shadow:var(--shH)}
 .tabs button{flex:1;min-height:44px;border:0;background:none;border-radius:13px;font-weight:700;color:var(--mute);transition:background .25s,color .25s}
 .tabs button.on{background:linear-gradient(135deg,#f29a7e,var(--coral));color:#fff;box-shadow:0 6px 14px -6px rgba(220,100,70,.6)}
 .bar{display:flex;gap:8px;align-items:center;padding:16px 0 4px}
-.chip{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:700}
+.chip{flex:none;height:40px;padding:0 14px;display:inline-flex;align-items:center;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:700}
 .chip.on{background:light-dark(#3a2620,#f8ece6);color:light-dark(#fff,#2e211b);border-color:transparent}
-.sort{flex:1;min-height:40px;border:1px solid var(--line);border-radius:999px;padding:0 8px 0 12px;background:var(--card);font-size:14px;font-weight:600;max-width:200px;margin-left:auto}
-.cats{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}.cats::-webkit-scrollbar{display:none}.cats .chip{min-height:34px;font-size:13px;padding:0 12px}
+.sort{flex:1;height:40px;-webkit-appearance:none;appearance:none;border:1px solid var(--line);border-radius:999px;padding:0 32px 0 14px;font-size:14px;font-weight:700;line-height:38px;max-width:200px;margin-left:auto;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b7466' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M7 10l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 11px center/16px}
+.cats{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}.cats::-webkit-scrollbar{display:none}.cats .chip{height:34px;font-size:13px;padding:0 12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-top:12px}
 .w{all:unset;box-sizing:border-box;cursor:pointer;position:relative;background:var(--card);border-radius:20px;padding:8px 8px 12px;box-shadow:var(--sh);display:flex;flex-direction:column;gap:6px;animation:up .45s cubic-bezier(.2,.8,.2,1) both;transition:transform .2s,box-shadow .2s}
 .w:active{transform:scale(.98)}.w:focus-visible{outline:3px solid var(--mint)}
@@ -132,12 +132,12 @@ main{position:relative;margin-top:-30px;padding:0 18px calc(110px + env(safe-are
 </div>
 
 <style>
-nav.bn{position:fixed;left:0;right:0;bottom:0;z-index:15;background:light-dark(rgba(255,255,255,.94),rgba(35,23,25,.94));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
-nav.bn .in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end}
-nav.bn button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:600;color:var(--mute);min-height:54px;justify-content:center;padding:0}
+nav.bn{position:fixed;left:0;right:0;bottom:0;z-index:15;background:light-dark(rgba(255,255,255,.94),rgba(35,23,25,.94));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:4px 8px max(6px,calc(env(safe-area-inset-bottom) - 12px))}
+nav.bn .in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center}
+nav.bn button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:600;color:var(--mute);height:54px;justify-content:center;padding:0}
 nav.bn button svg{width:25px;height:25px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav.bn button.on{color:var(--coralD)}
-nav.bn .plus span{width:58px;height:58px;border-radius:20px;background:linear-gradient(145deg,#f7a184,#ec6f58);display:grid;place-items:center;box-shadow:0 10px 22px -8px rgba(225,95,65,.75);margin-top:-22px}
+nav.bn .plus{justify-content:flex-start}nav.bn .plus span{width:56px;height:56px;border-radius:19px;background:linear-gradient(145deg,#f7a184,#ec6f58);display:grid;place-items:center;box-shadow:0 10px 22px -8px rgba(225,95,65,.75);margin-top:-20px}
 nav.bn .plus svg{stroke:#fff;width:28px;height:28px;stroke-width:2.4}
 .ov{position:fixed;inset:0;background:light-dark(rgba(110,60,40,.32),rgba(8,4,6,.6));backdrop-filter:blur(3px);display:none;align-items:flex-end;justify-content:center;z-index:20}
 .ov.open{display:flex}
@@ -182,7 +182,7 @@ nav.bn .plus svg{stroke:#fff;width:28px;height:28px;stroke-width:2.4}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 /* оновлення: якщо на сервері новіша версія, перезавантажуємось на свіжу копію */
-const APP_VER='12';
+const APP_VER='13';
 let verBusy=false;
 function checkVer(){if(verBusy)return;verBusy=true;fetch(location.pathname+'?ver='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{verBusy=false;const m=t.match(/APP_VER='(\d+)'/);if(!m||m[1]===APP_VER)return;
   const go=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);
