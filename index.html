@@ -2,6 +2,7 @@
 <html lang="uk">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Наш віш-лист</title>
 <meta name="theme-color" content="#ffc8a8" media="(prefers-color-scheme: light)">
@@ -194,6 +195,10 @@ footer{margin:44px 0 0;background:var(--soft)}footer .wrap{padding-top:22px;padd
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
+/* оновлення: якщо на сервері новіша версія, перезавантажуємось на свіжу копію */
+const APP_VER='6';
+(async()=>{try{const t=await (await fetch(location.pathname+'?ver='+Date.now(),{cache:'no-store'})).text();const m=t.match(/APP_VER='(\d+)'/);if(m&&m[1]!==APP_VER){let k='';try{k=sessionStorage.getItem('upd')}catch(e){}if(k!==m[1]){try{sessionStorage.setItem('upd',m[1])}catch(e){}location.replace(location.pathname+'?v='+m[1]+location.hash)}}}catch(e){}})();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){fetch(location.pathname+'?ver='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/APP_VER='(\d+)'/);if(m&&m[1]!==APP_VER)location.replace(location.pathname+'?v='+m[1]+location.hash)}).catch(()=>{})}});
 /* Налаштування Firebase (не секрет: так працює будь-який сайт на Firebase) */
 const FB_CONFIG = {
   apiKey: "AIzaSyCKrGLcwV9lethjy5r95qAIPS2uw5HZHdg",
