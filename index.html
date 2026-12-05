@@ -195,7 +195,7 @@ nav.bn .plus svg{stroke:#fff;width:28px;height:28px;stroke-width:2.4}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 /* оновлення: якщо на сервері новіша версія, перезавантажуємось на свіжу копію */
-const APP_VER='14';
+const APP_VER='15';
 let verBusy=false;
 function checkVer(){if(verBusy)return;verBusy=true;fetch(location.pathname+'?ver='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{verBusy=false;const m=t.match(/APP_VER='(\d+)'/);if(!m||m[1]===APP_VER)return;
   const go=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);
@@ -370,6 +370,12 @@ function profileBody(){
   return `<div class="card"><h3>Мій список</h3><div class="stats"><div><span>Бажань</span><b>${open.length}</b></div><div><span>На суму</span><b>${esc(money(open.reduce((a,x)=>a+num(x.price),0)))}</b></div><div><span>Здійснилось</span><b>${mine.length-open.length}</b></div></div></div>
   <div class="card"><h3>Я дарую ${esc(nm(other(me)))}</h3>${gifts.length?gifts.map(x=>`<div class="rowl"><div class="grow"><b>${esc(x.title)}${x.idea?' 🤫':''}</b><small>${esc([gsLabel(x),num(x.price)?money(num(x.price)):'',x.occ].filter(Boolean).join(' · '))}</small></div><button class="btn sm" data-open="${esc(x.id)}">Відкрити</button></div>`).join('')+`<p class="hint">Разом: ${esc(money(gifts.reduce((a,x)=>a+num(x.price),0)))}. ${esc(nm(other(me)))} цього не бачить.</p>`:`<p class="hint" style="margin:0">Поки нічого. Відкрий список ${esc(nm(other(me)))} і натисни «Подарую я» на бажанні.</p>`}</div>
   <div class="card"><h3>Мої розміри й смаки</h3>${pf.length?pf.map(([k,l])=>`<div class="rowl"><div class="grow"><small>${esc(l)}</small><b>${esc(pm[k])}</b></div></div>`).join(''):`<p class="hint" style="margin:0 0 8px">Заповни, щоб ${esc(nm(other(me)))} не ${fv(other(me),'вгадувала','вгадував')}: розміри, улюблене й що не дарувати.</p>`}<div class="dact" style="justify-content:flex-start"><button class="btn sm" data-act="profed">${pf.length?'Змінити':'Заповнити'}</button></div></div>
+  <div class="card"><h3>Сповіщення на телефон</h3>${(()=>{const st=pushState();
+    if(st==='on')return `<div class="rowl"><div class="grow"><b>Увімкнено ✓</b><small>За 2 тижні, за тиждень (якщо подарунок не обрано), за день і в день події, о 9:00. А ще коли ${esc(nm(other(me)))} додає нове бажання.</small></div><button class="btn sm ghost" data-act="pushoff">Вимкнути</button></div>`;
+    if(st==='need-install')return `<p class="hint" style="margin:0">На iPhone сповіщення працюють лише в застосунку з іконки: Safari → «Поділитися» → «На початковий екран», потім відкрий його з іконки й повернись сюди.</p>`;
+    if(st==='denied')return `<p class="hint" style="margin:0">Сповіщення заборонені. Увімкни: Параметри iPhone → Сповіщення → Віш-лист.</p>`;
+    if(st==='unsupported')return `<p class="hint" style="margin:0">Цей браузер не підтримує сповіщення.</p>`;
+    return `<div class="rowl"><div class="grow"><b>Нагадування про події</b><small>За 2 тижні: «час підготувати подарунок», за день і в день свята. Плюс нові бажання ${esc(nm(other(me)))}.</small></div><button class="btn sm main" data-act="pushon">Увімкнути</button></div>`})()}</div>
   <div class="card"><h3>Налаштування</h3>
    <div class="rowl"><div class="grow"><b>Імена й хто я</b><small>${esc(cfg.a)} і ${esc(cfg.b)}</small></div><button class="btn sm" data-act="set">Змінити</button></div>
    <div class="rowl"><div class="grow"><b>Фото профілю</b><small>Видно вам обом</small></div><button class="btn sm" data-act="avatar">${okImg(cfg[me+'Img'])?'Замінити':'Додати'}</button></div>
@@ -538,6 +544,8 @@ $('#main').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   else if(d.eved){const ev=(cfg.ev||[]).find(v=>v.id===d.eved);if(ev)evForm(ev)}
   else if(d.act==='evadd')evForm();
   else if(d.act==='memadd')memForm();
+  else if(d.act==='pushon')enablePush();
+  else if(d.act==='pushoff')disablePush();
   else if(d.act==='profed')profForm();
   else if(d.prof)profView(d.prof);
   else if(d.evtab){evTab=d.evtab;render()}
@@ -551,6 +559,26 @@ $('#main').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   else if(d.act==='join')setupDlg();
 });
 
+/* ---------- пуш-сповіщення ---------- */
+const VAPID='BHk9eRzE0rjUeruqhOutT688Bzn4l5I-qtW3OKEt44UUQxSxFfOBLby63ocFBK7oX9bTDJRVJMGciIAZIaVfqsw';
+const isSA=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let swReg=null,pushOn=false;
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{swReg=r;return r.pushManager&&r.pushManager.getSubscription()}).then(sub=>{pushOn=!!sub&&Notification.permission==='granted';if(view==='profile')body()}).catch(()=>{})}
+const b64u=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');const r=atob(s+'==='.slice((s.length+3)%4));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+const hsh=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)};
+function pushState(){if(!('serviceWorker' in navigator)||!('PushManager' in window))return isIOS()&&!isSA()?'need-install':'unsupported';if(isIOS()&&!isSA())return 'need-install';if(typeof Notification!=='undefined'&&Notification.permission==='denied')return 'denied';return pushOn?'on':'off'}
+async function enablePush(){
+  const st=pushState();if(st==='need-install'){toast('Спершу додай застосунок на початковий екран і відкрий з іконки');return}
+  if(st==='unsupported'){toast('Цей браузер не підтримує сповіщення');return}
+  if(!code||mode!=='cloud'||!db){toast('Спершу під’єднай спільну хмару');return}
+  try{const perm=await Notification.requestPermission();if(perm!=='granted'){toast('Без дозволу сповіщення не прийдуть. Дозволь у Параметрах iPhone → Сповіщення');return}
+    const reg=swReg||await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+    let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});
+    const j=sub.toJSON();await cloud(()=>db.doc('lists/'+code+'/subs/'+me+'-'+hsh(j.endpoint)).set({who:me,sub:{endpoint:j.endpoint,keys:j.keys},at:Date.now()}));
+    pushOn=true;body();reg.showNotification('Сповіщення увімкнено 🎉',{body:'Нагадаю за 2 тижні й за день до події, і коли '+nm(other(me))+' додасть нове бажання',icon:'icon-192.png?v=2'});
+  }catch(e){console.error(e);toast('Не вдалося увімкнути: '+(e&&e.message||e).toString().slice(0,80))}}
+async function disablePush(){try{const reg=swReg||await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();if(sub){const j=sub.toJSON();if(db&&code)await cloud(()=>db.doc('lists/'+code+'/subs/'+me+'-'+hsh(j.endpoint)).delete());await sub.unsubscribe()}pushOn=false;body();toast('Сповіщення вимкнено')}catch(e){toast('Не вдалося вимкнути')}}
 /* ---------- як окремий додаток ---------- */
 {const sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);

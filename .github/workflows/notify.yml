@@ -1,0 +1,25 @@
+name: Сповіщення віш-листа
+on:
+  schedule:
+    - cron: '7 * * * *'
+  workflow_dispatch:
+    inputs:
+      force_events:
+        description: 'Надіслати нагадування про події зараз (для перевірки)'
+        type: boolean
+        default: false
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save web-push@3.6.7
+      - run: node .github/scripts/notify.mjs
+        env:
+          LIST_CODE: ${{ secrets.LIST_CODE }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          FORCE_EVENTS: ${{ github.event.inputs.force_events == 'true' && '1' || '0' }}
