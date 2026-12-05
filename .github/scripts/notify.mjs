@@ -4,12 +4,10 @@ import webpush from 'web-push';
 
 const API_KEY = 'AIzaSyCKrGLcwV9lethjy5r95qAIPS2uw5HZHdg';
 const PROJECT = 'wishlist-928f3';
-const VAPID_PUBLIC = 'BHk9eRzE0rjUeruqhOutT688Bzn4l5I-qtW3OKEt44UUQxSxFfOBLby63ocFBK7oX9bTDJRVJMGciIAZIaVfqsw';
 const CODE = (process.env.LIST_CODE || '').trim();
 const PRIV = (process.env.VAPID_PRIVATE || '').trim();
 const APP_URL = 'https://matsyk2200-wq.github.io/wishlist/';
 if (!/^[A-Za-z0-9]{24,64}$/.test(CODE) || !PRIV) { console.log('Немає LIST_CODE або VAPID_PRIVATE у секретах репозиторію'); process.exit(0); }
-webpush.setVapidDetails('mailto:matsyk2200@users.noreply.github.com', VAPID_PUBLIC, PRIV);
 
 const BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents/lists/${CODE}`;
 const signIn = async () => {
@@ -26,6 +24,8 @@ const get = async p => { const r = await fetch(BASE + p, { headers: H }); if (r.
 const list = async c => { let out = [], pt = ''; do { const j = await get(`/${c}?pageSize=300${pt ? '&pageToken=' + pt : ''}`); (j?.documents || []).forEach(d => out.push({ id: d.name.split('/').pop(), ...decF(d.fields || {}) })); pt = j?.nextPageToken || ''; } while (pt); return out; };
 
 const cfgDoc = await get('/meta/cfg'); const cfg = cfgDoc ? decF(cfgDoc.fields || {}) : {};
+if (!cfg.vapid) { console.log('Ключі ще не створено в застосунку (Профіль → Налаштування надсилання)'); process.exit(0); }
+webpush.setVapidDetails('mailto:matsyk2200@users.noreply.github.com', cfg.vapid, PRIV);
 const stDoc = await get('/meta/push'); const st = stDoc ? decF(stDoc.fields || {}) : {};
 const subs = await list('subs');
 if (!subs.length) { console.log('Немає підписок'); process.exit(0); }

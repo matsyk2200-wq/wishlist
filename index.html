@@ -130,6 +130,7 @@ main{position:relative;margin-top:-30px;padding:0 18px calc(100px + env(safe-are
 .lnk{border:0;background:none;color:var(--mute);font-size:13px;font-weight:600;margin-top:8px;padding:6px 0;text-decoration:underline;text-underline-offset:3px}
 .bud{margin-top:8px}.bud>div:first-child{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:600;color:var(--mute);margin-bottom:4px}.bud .over{color:#d64a4a}
 .yr{font-size:18px;margin:18px 2px 4px}
+.steps{margin:0;padding-left:20px;font-size:14px;line-height:1.5}.steps li{margin-bottom:10px}.cpy{display:flex;gap:6px;margin-top:6px}.cpy input{flex:1;height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:13px;background:var(--card);-webkit-user-select:text;user-select:text}
 .mem{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:12px;align-items:center;width:100%;background:var(--card);border-radius:18px;padding:8px;box-shadow:var(--sh);margin-top:8px}
 .mph{flex:none;width:64px;height:64px;border-radius:13px;overflow:hidden;background:linear-gradient(135deg,var(--c1),var(--c2));display:grid;place-items:center}.mph img{width:100%;height:100%;object-fit:cover}.mph svg{width:30px;stroke:#fff;fill:none;stroke-width:1.8}
 .mb b{display:block;font-size:15px}.mb small{display:block;font-size:13px;color:var(--mute)}
@@ -195,7 +196,7 @@ nav.bn .plus svg{stroke:#fff;width:28px;height:28px;stroke-width:2.4}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 /* оновлення: якщо на сервері новіша версія, перезавантажуємось на свіжу копію */
-const APP_VER='15';
+const APP_VER='16';
 let verBusy=false;
 function checkVer(){if(verBusy)return;verBusy=true;fetch(location.pathname+'?ver='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{verBusy=false;const m=t.match(/APP_VER='(\d+)'/);if(!m||m[1]===APP_VER)return;
   const go=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);
@@ -375,7 +376,8 @@ function profileBody(){
     if(st==='need-install')return `<p class="hint" style="margin:0">На iPhone сповіщення працюють лише в застосунку з іконки: Safari → «Поділитися» → «На початковий екран», потім відкрий його з іконки й повернись сюди.</p>`;
     if(st==='denied')return `<p class="hint" style="margin:0">Сповіщення заборонені. Увімкни: Параметри iPhone → Сповіщення → Віш-лист.</p>`;
     if(st==='unsupported')return `<p class="hint" style="margin:0">Цей браузер не підтримує сповіщення.</p>`;
-    return `<div class="rowl"><div class="grow"><b>Нагадування про події</b><small>За 2 тижні: «час підготувати подарунок», за день і в день свята. Плюс нові бажання ${esc(nm(other(me)))}.</small></div><button class="btn sm main" data-act="pushon">Увімкнути</button></div>`})()}</div>
+    return `<div class="rowl"><div class="grow"><b>Нагадування про події</b><small>За 2 тижні: «час підготувати подарунок», за день і в день свята. Плюс нові бажання ${esc(nm(other(me)))}.</small></div><button class="btn sm main" data-act="pushon">Увімкнути</button></div>`})()}
+   <div class="rowl"><div class="grow"><b>Налаштування надсилання</b><small>${vapidPub()?'Ключі створено. Секрети LIST_CODE і VAPID_PRIVATE мають бути в GitHub':'Потрібно один раз, з будь-якого телефону'}</small></div><button class="btn sm" data-act="pushsetup">${vapidPub()?'Показати':'Налаштувати'}</button></div></div>
   <div class="card"><h3>Налаштування</h3>
    <div class="rowl"><div class="grow"><b>Імена й хто я</b><small>${esc(cfg.a)} і ${esc(cfg.b)}</small></div><button class="btn sm" data-act="set">Змінити</button></div>
    <div class="rowl"><div class="grow"><b>Фото профілю</b><small>Видно вам обом</small></div><button class="btn sm" data-act="avatar">${okImg(cfg[me+'Img'])?'Замінити':'Додати'}</button></div>
@@ -526,6 +528,7 @@ document.querySelector('nav.bn').addEventListener('click',e=>{const b=e.target.c
   if(n==='mine'){view='home';tab=me||'a'}else if(n==='her'){view='home';tab=me?other(me):'b'}else view=n;
   cat='';q='';scrollTo({top:0,behavior:'smooth'});render()});
 dlg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,get=id=>W.find(v=>v.id===id);
+  if(d.copy){const i=document.getElementById(d.copy);i.select();navigator.clipboard&&navigator.clipboard.writeText(i.value).then(()=>toast('Скопійовано')).catch(()=>toast('Скопіюй виділене вручну'));return}
   if(d.me)setMe(d.me);
   else if(d.ed){const x=get(d.ed);if(x)wishForm(x)}
   else if(d.del){ov.classList.remove('open');remove(d.del)}
@@ -546,6 +549,7 @@ $('#main').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   else if(d.act==='memadd')memForm();
   else if(d.act==='pushon')enablePush();
   else if(d.act==='pushoff')disablePush();
+  else if(d.act==='pushsetup')pushSetup();
   else if(d.act==='profed')profForm();
   else if(d.prof)profView(d.prof);
   else if(d.evtab){evTab=d.evtab;render()}
@@ -560,7 +564,8 @@ $('#main').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 });
 
 /* ---------- пуш-сповіщення ---------- */
-const VAPID='BHk9eRzE0rjUeruqhOutT688Bzn4l5I-qtW3OKEt44UUQxSxFfOBLby63ocFBK7oX9bTDJRVJMGciIAZIaVfqsw';
+const vapidPub=()=>typeof cfg.vapid==='string'&&/^[A-Za-z0-9_-]{80,100}$/.test(cfg.vapid)?cfg.vapid:'';
+const b64e=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const isSA=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 let swReg=null,pushOn=false;
@@ -574,10 +579,26 @@ async function enablePush(){
   if(!code||mode!=='cloud'||!db){toast('Спершу під’єднай спільну хмару');return}
   try{const perm=await Notification.requestPermission();if(perm!=='granted'){toast('Без дозволу сповіщення не прийдуть. Дозволь у Параметрах iPhone → Сповіщення');return}
     const reg=swReg||await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
-    let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});
+    if(!vapidPub()){pushSetup();return}
+    let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(vapidPub())});
     const j=sub.toJSON();await cloud(()=>db.doc('lists/'+code+'/subs/'+me+'-'+hsh(j.endpoint)).set({who:me,sub:{endpoint:j.endpoint,keys:j.keys},at:Date.now()}));
     pushOn=true;body();reg.showNotification('Сповіщення увімкнено 🎉',{body:'Нагадаю за 2 тижні й за день до події, і коли '+nm(other(me))+' додасть нове бажання',icon:'icon-192.png?v=2'});
   }catch(e){console.error(e);toast('Не вдалося увімкнути: '+(e&&e.message||e).toString().slice(0,80))}}
+async function pushSetup(){
+  if(!code||mode!=='cloud'){toast('Спершу під’єднай спільну хмару');return}
+  let priv='';
+  if(!vapidPub()){try{const kp=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign']);
+      const raw=await crypto.subtle.exportKey('raw',kp.publicKey),jwk=await crypto.subtle.exportKey('jwk',kp.privateKey);
+      priv=jwk.d;cfg={...cfg,vapid:b64e(raw)};await saveCfg()}catch(e){toast('Не вдалося створити ключі');return}}
+  openDlg(`<h3>Налаштування сповіщень</h3><p class="hint" style="margin:-6px 0 12px">Один раз, хвилини на дві. Сповіщення надсилатиме твій репозиторій на GitHub щогодини, безкоштовно.</p>
+   <ol class="steps"><li>Відкрий на комп’ютері <b>github.com/matsyk2200-wq/wishlist</b> → <b>Settings</b> → <b>Secrets and variables</b> → <b>Actions</b> → <b>New repository secret</b>.</li>
+   <li>Секрет <b>LIST_CODE</b>, значення:<div class="cpy"><input readonly value="${esc(code)}" id="c1"><button type="button" class="btn sm" data-copy="c1">Копіювати</button></div></li>
+   ${priv?`<li>Секрет <b>VAPID_PRIVATE</b>, значення (показую лише зараз, збережи його в GitHub):<div class="cpy"><input readonly value="${esc(priv)}" id="c2"><button type="button" class="btn sm" data-copy="c2">Копіювати</button></div></li>`:`<li>Секрет <b>VAPID_PRIVATE</b> ти вже мав додати раніше. Якщо загубив, натисни «Нові ключі» нижче.</li>`}
+   <li>На телефоні (з іконки) натисни тут «Увімкнути» у Профілі. ${esc(nm(other(me)))} теж має натиснути «Увімкнути» у себе.</li></ol>
+   <div class="dact">${priv?'':'<button type="button" class="btn ghost danger" id="pk">Нові ключі</button>'}<span class="sp"></span><button type="button" class="btn main" id="pok">Готово</button></div>`);
+  $('#pok').onclick=()=>{ov.classList.remove('open');if(isSA()&&pushState()==='off')enablePush()};
+  if($('#pk'))$('#pk').onclick=async()=>{cfg={...cfg,vapid:''};await saveCfg();pushSetup()};
+}
 async function disablePush(){try{const reg=swReg||await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();if(sub){const j=sub.toJSON();if(db&&code)await cloud(()=>db.doc('lists/'+code+'/subs/'+me+'-'+hsh(j.endpoint)).delete());await sub.unsubscribe()}pushOn=false;body();toast('Сповіщення вимкнено')}catch(e){toast('Не вдалося вимкнути')}}
 /* ---------- як окремий додаток ---------- */
 {const sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -593,7 +614,7 @@ let unsubs=[];
 function readCfg(d){const ev=Array.isArray(d.ev)?d.ev.filter(e=>e&&typeof e.t==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(e.d)).slice(0,50):[];
   const cl=o=>{const r={};if(o&&typeof o==='object')for(const k of Object.keys(o).slice(0,60)){const v=o[k];if(typeof v==='string')r[k]=v.slice(0,200);else if(typeof v==='number'&&isFinite(v))r[k]=v}return r};
   return {a:String(d.a||'Влад').slice(0,24),b:String(d.b||'Кохана').slice(0,24),aImg:okImg(d.aImg),bImg:okImg(d.bImg),ev,at:+d.at||0,
-   prof:{a:cl(d.prof&&d.prof.a),b:cl(d.prof&&d.prof.b)},bud:{a:cl(d.bud&&d.bud.a),b:cl(d.bud&&d.bud.b)}}}
+   prof:{a:cl(d.prof&&d.prof.a),b:cl(d.prof&&d.prof.b)},bud:{a:cl(d.bud&&d.bud.a),b:cl(d.bud&&d.bud.b)},vapid:typeof d.vapid==='string'?d.vapid.slice(0,100):''}}
 function connect(){
   unsubs.forEach(f=>f());unsubs=[];
   if(!code||!db)return;
