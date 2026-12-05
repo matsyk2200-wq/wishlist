@@ -8,6 +8,10 @@ on:
         description: 'Надіслати нагадування про події зараз (для перевірки)'
         type: boolean
         default: false
+      test_push:
+        description: 'Надіслати тестове сповіщення обом'
+        type: boolean
+        default: true
 jobs:
   notify:
     runs-on: ubuntu-latest
@@ -23,3 +27,4 @@ jobs:
           LIST_CODE: ${{ secrets.LIST_CODE }}
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
           FORCE_EVENTS: ${{ github.event.inputs.force_events == 'true' && '1' || '0' }}
+          TEST_PUSH: ${{ github.event.inputs.test_push == 'true' && '1' || '0' }}

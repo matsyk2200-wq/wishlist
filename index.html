@@ -201,7 +201,7 @@ nav.bn .plus svg{stroke:#fff;width:28px;height:28px;stroke-width:2.4}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 /* оновлення: якщо на сервері новіша версія, перезавантажуємось на свіжу копію */
-const APP_VER='17';
+const APP_VER='18';
 let verBusy=false;
 function checkVer(){if(verBusy)return;verBusy=true;fetch(location.pathname+'?ver='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{verBusy=false;const m=t.match(/APP_VER='(\d+)'/);if(!m||m[1]===APP_VER)return;
   const go=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);
@@ -355,10 +355,10 @@ function eventsBody(){
      <div class="evb"><h4>${esc(e.t)}</h4><p><span class="${d<=14?'soon':''}">${d===0?'Сьогодні! 🎉':d===1?'Завтра':'Через '+d+' '+plural(d,'день','дні','днів')}</span>${e.who&&e.who!=='both'?' · '+esc(nm(e.who)):''}${mineToGive.length?' · ти даруєш '+mineToGive.length+(ready?' (готово '+ready+')':''):''}</p>
      ${bud?`<div class="bud"><div><span>Бюджет ${esc(money(bud))}</span><span class="${spent>bud?'over':''}">${spent>bud?'понад на '+esc(money(spent-bud)):'лишилось '+esc(money(bud-spent))}</span></div><div class="prog"><i style="width:${Math.min(100,spent/bud*100)}%;${spent>bud?'background:#d64a4a':''}"></i></div></div>`:''}
      ${ws.length?`<div class="evw">${ws.slice(0,4).map(x=>`<span>${esc(x.who==='both'?'Разом':nm(x.who))}: ${esc(x.title.slice(0,28))}</span>`).join('')}${ws.length>4?`<span>ще ${ws.length-4}</span>`:''}</div>`:''}</div>
-     <div style="display:flex;flex-direction:column;gap:6px"><button class="btn sm" data-cal="${esc(e.id)}">В Календар</button><button class="btn sm ghost" data-eved="${esc(e.id)}">Змінити</button></div></div>`};
+     <button class="btn sm ghost" data-eved="${esc(e.id)}">Змінити</button></div>`};
   remindBar();const segT=`<div class="tabs" style="margin-bottom:12px"><button data-evtab="ev" class="${evTab==='ev'?'on':''}">Події</button><button data-evtab="mem" class="${evTab==='mem'?'on':''}">Спогади</button></div>`;
   if(evTab==='mem')return segT+memBody();
-  return segT+`<div class="dact" style="justify-content:flex-start;margin-top:0"><button class="btn main" data-act="evadd">+ Подія</button>${(cfg.ev||[]).length?'<button class="btn" data-act="calall">Усі в Календар</button>':''}</div><p class="hint" style="margin:8px 0 0">У Календарі будуть нагадування: за 2 тижні (підготувати подарунок) і за день, о 9:00.</p>
+  return segT+`<div class="dact" style="justify-content:flex-start;margin-top:0"><button class="btn main" data-act="evadd">+ Подія</button></div><p class="hint" style="margin:8px 0 0">${pushState()==='on'?'Пуш-сповіщення увімкнено: нагадаю за 2 тижні, за тиждень, за день і в день події о 9:00.':'Увімкни пуш-сповіщення в Профілі, і я нагадаю за 2 тижні й за день до події.'}</p>
    ${ev.length?ev.map(item).join(''):`<div class="empty"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="12" width="48" height="44" rx="8"/><path d="M8 26h48M20 6v10M44 6v10"/></svg><h3>Подій поки немає</h3><p>Додай дні народження, річницю чи свята. У бажаннях вкажи той самий привід, і вони з’являться тут.</p></div>`}
    ${old.length?`<p class="hint">Минулі разові події: ${old.map(e=>esc(e.t)).join(', ')}</p>`:''}`;
 }
@@ -488,7 +488,7 @@ function evForm(e){
   $('#ex').onclick=closeDlg;
   if($('#edel'))$('#edel').onclick=()=>{const old=cfg.ev;cfg={...cfg,ev:(cfg.ev||[]).filter(v=>v.id!==e.id)};ov.classList.remove('open');saveCfg();toast('Подію видалено',()=>{cfg={...cfg,ev:old};saveCfg()})};
   $('#ef').onsubmit=ev=>{ev.preventDefault();const t=$('#et').value.trim(),d=$('#ed').value;if(!t||!/^\d{4}-\d{2}-\d{2}$/.test(d))return;
-    const ne={...e,t,d,rep:$('#er').checked,who:dlg.querySelector('input[name=ew]:checked').value};const l=(cfg.ev||[]).filter(v=>v.id!==e.id);l.push(ne);const bv=num($('#eb').value);const bud={a:{...(cfg.bud&&cfg.bud.a||{})},b:{...(cfg.bud&&cfg.bud.b||{})}};if(me){if(bv)bud[me][e.id]=bv;else delete bud[me][e.id]}cfg={...cfg,ev:l.slice(-50),bud};ov.classList.remove('open');saveCfg();if(n)toastCal(ne);else toast('Збережено')};
+    const ne={...e,t,d,rep:$('#er').checked,who:dlg.querySelector('input[name=ew]:checked').value};const l=(cfg.ev||[]).filter(v=>v.id!==e.id);l.push(ne);const bv=num($('#eb').value);const bud={a:{...(cfg.bud&&cfg.bud.a||{})},b:{...(cfg.bud&&cfg.bud.b||{})}};if(me){if(bv)bud[me][e.id]=bv;else delete bud[me][e.id]}cfg={...cfg,ev:l.slice(-50),bud};ov.classList.remove('open');saveCfg();toast(n?'Подію додано':'Збережено')};
 }
 function addSheet(){const o=other(me),ni=V().filter(x=>x.idea&&!x.got).length;
   openDlg(`<h3>Додати</h3>
@@ -572,8 +572,6 @@ $('#main').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   else if(d.prof)profView(d.prof);
   else if(d.goideas){view='home';tab=other(me);flt='ideas';render();scrollTo({top:0})}
   else if(d.evtab){evTab=d.evtab;render()}
-  else if(d.act==='calall')toCalendar(cfg.ev||[]);
-  else if(d.cal){const ev=(cfg.ev||[]).find(v=>v.id===d.cal);if(ev)toCalendar([ev])}
   else if(d.nav2){view=d.nav2;render();scrollTo({top:0})}
   else if(d.act==='who')whoDlg();
   else if(d.act==='set')setDlg();

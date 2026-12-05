@@ -45,6 +45,7 @@ const evName = e => e.t + (e.who && e.who !== 'both' ? ' · ' + nm(e.who) : '');
 
 const msgs = []; // {to:'a'|'b', title, body, tag}
 const force = process.env.FORCE_EVENTS === '1';
+if (process.env.TEST_PUSH === '1') for (const to of ['a', 'b']) msgs.push({ to, tag: 'test', title: '🎁 Наш віш-лист', body: `Привіт, ${nm(to)}! Пуш-сповіщення працюють ✓` });
 if ((hour === 9 && st.evDay !== today) || force) {
   for (const e of (cfg.ev || [])) {
     const n = nextOcc(e); if (!n) continue; const d = days(n);
