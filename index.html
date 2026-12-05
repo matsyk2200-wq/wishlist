@@ -130,7 +130,7 @@ footer{margin:44px 0 0;background:var(--soft)}footer .wrap{padding-top:22px;padd
     <button class="chip on" data-f="open">Бажання</button>
     <button class="chip" data-f="got">Здійснені</button>
     <input class="search" id="q" placeholder="Пошук" aria-label="Пошук">
-    <select class="sort" id="sort" aria-label="Сортування"><option value="prio">Спершу найбажаніше</option><option value="new">Спершу нові</option><option value="cheap">Спершу дешевші</option><option value="dear">Спершу дорожчі</option></select>
+    <select class="sort" id="sort" aria-label="Сортування"><option value="prio">Найбажаніші</option><option value="new">Нові</option><option value="cheap">Дешевші</option><option value="dear">Дорожчі</option></select>
   </div>
   <div class="cats" id="cats"></div>
   <div id="list"></div>
@@ -156,7 +156,37 @@ footer{margin:44px 0 0;background:var(--soft)}footer .wrap{padding-top:22px;padd
 .who{display:grid;grid-template-columns:1fr 1fr;gap:12px}.who button{min-height:110px;border-radius:20px;border:2px solid var(--line);background:var(--card);font-family:Unbounded,sans-serif;font-size:18px;transition:border-color .2s,transform .2s}.who button:hover{border-color:var(--berry);transform:translateY(-3px)}
 .toast{position:fixed;left:50%;bottom:22px;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;display:flex;gap:12px;align-items:center;z-index:30;max-width:calc(100% - 32px);font-size:14px;transform:translate(-50%,160%);opacity:0;transition:transform .45s cubic-bezier(.2,.9,.3,1.2),opacity .3s;pointer-events:none}
 .toast.show{transform:translate(-50%,0);opacity:1;pointer-events:auto}.toast button{background:none;border:0;color:var(--lime);font-weight:700;min-height:32px}
+#fab{display:none}
+/* ---------- phone ---------- */
+@media(max-width:600px){
+ .hero .wrap{gap:14px;padding-bottom:46px}
+ .logo{font-size:14px;font-weight:600;white-space:nowrap}.logo i{width:28px;height:28px}
+ .f1{display:none}.f3{top:auto;bottom:30%;right:4%}
+ #add{display:none}
+ #fab{display:inline-flex;position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:15;min-height:56px;padding:0 22px;border-radius:999px;font-size:16px;box-shadow:0 14px 30px -10px rgba(140,60,40,.55)}
+ .tag{padding:16px 14px 16px 40px;border-radius:22px}.tag::before{left:12px;width:16px;height:16px;margin-top:-8px}
+ .tag h1{font-size:30px;margin:2px 0 10px}
+ .nums{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.nums div{padding:8px 10px;border-radius:12px}.nums div:last-child{grid-column:auto}
+ .nums span{font-size:11.5px}.nums b{font-size:17px}
+ .tag p{font-size:13px;margin-top:10px;line-height:1.45}
+ .bar{padding-top:14px}.search{flex:1 1 100%;order:-1}.sort{flex:1 1 auto;min-width:0}
+ .grid{grid-template-columns:1fr;gap:10px}
+ .w{flex-direction:row;border-radius:18px}
+ .ph{flex:0 0 104px;aspect-ratio:auto;min-height:118px}.ph svg{width:38px}
+ .prio{top:8px;left:8px;font-size:10.5px;padding:3px 7px}
+ .resb{top:auto;bottom:8px;left:8px;right:auto;font-size:10.5px;padding:3px 7px}
+ .wb{padding:12px 12px 12px 14px;gap:4px}.wb h4{font-size:15px}.pr{font-size:16px}
+ .meta{font-size:12px}.note{font-size:13px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+ .acts{padding-top:8px;gap:5px}.acts .btn.sm{min-height:36px;padding:0 10px;font-size:13px}.acts .ico{width:36px}
+ footer .wrap{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+ .ov{align-items:flex-end;padding:0}
+ .dlg{width:100%;border-radius:26px 26px 0 0;max-height:92vh;padding:20px 18px calc(22px + env(safe-area-inset-bottom));animation:sheet .35s cubic-bezier(.2,.9,.3,1) both}
+ .toast{bottom:calc(88px + env(safe-area-inset-bottom))}
+}
+@keyframes sheet{from{transform:translateY(40px);opacity:0}}
+
 </style>
+<button class="btn lime" id="fab">+ Бажання</button>
 <div class="ov" id="ov"><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast"><span id="tmsg"></span><button id="tundo">Скасувати</button></div>
 
@@ -349,7 +379,7 @@ function setDlg(){
 function remove(id){const x=W.find(v=>v.id===id);if(!x)return;del(id);toast('Видалено: '+x.title,()=>put(x))}
 
 /* ---------- events ---------- */
-$('#add').onclick=()=>wishForm();
+$('#add').onclick=()=>wishForm();$('#fab').onclick=()=>wishForm();
 $('#set').onclick=setDlg;
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;tab=b.dataset.t;cat='';render()});
 document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{flt=b.dataset.f;document.querySelectorAll('[data-f]').forEach(c=>c.classList.toggle('on',c===b));render()});
