@@ -399,7 +399,8 @@ if(!me)whoDlg();else if(!code)setupDlg();
     try{await db.enablePersistence({synchronizeTabs:true})}catch(e){}
     await firebase.auth().signInAnonymously();
     connect();
-  }catch(e){setStatus('local','Не вдалося під’єднатися до хмари')}
+  }catch(e){const c=String(e&&e.code||e&&e.message||e).replace('auth/','');console.error(e);
+    setStatus('local',c.includes('operation-not-allowed')||c.includes('admin-restricted')?'Увімкни анонімний вхід у Firebase':c.includes('network')?'Немає інтернету':'Хмара: '+c.slice(0,60))}
 })();
 addEventListener('hashchange',()=>{const m=location.hash.match(/k=([A-Za-z0-9]{24,64})/);if(m&&m[1]!==code){rememberCode(m[1]);connect()}});
 }
