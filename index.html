@@ -130,6 +130,11 @@ main{position:relative;margin-top:-30px;padding:0 18px calc(100px + env(safe-are
 .lnk{border:0;background:none;color:var(--mute);font-size:13px;font-weight:600;margin-top:8px;padding:6px 0;text-decoration:underline;text-underline-offset:3px}
 .bud{margin-top:8px}.bud>div:first-child{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:600;color:var(--mute);margin-bottom:4px}.bud .over{color:#d64a4a}
 .yr{font-size:18px;margin:18px 2px 4px}
+.qsi label b{display:block;font-size:15px}.qsi label small{display:block;font-size:12.5px;color:var(--mute)}
+.qgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.qgrid button{border:1px solid var(--line);background:var(--card);border-radius:18px;padding:14px 12px;text-align:left;display:flex;flex-direction:column;gap:2px;box-shadow:var(--sh)}
+.qgrid span{font-size:26px;line-height:1.1;margin-bottom:4px}.qgrid b{font-size:15px}.qgrid small{font-size:12.5px;color:var(--mute);line-height:1.3}
+.ipill{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;margin-top:12px;padding:12px 14px;border-radius:18px;background:var(--card);box-shadow:var(--sh)}
+.ipill>span:first-child{font-size:24px}.ipill b{display:block;font-size:15px}.ipill small{display:block;font-size:12.5px;color:var(--mute)}.ipill i{margin-left:auto;font-style:normal;font-size:22px;color:var(--mute)}
 .steps{margin:0;padding-left:20px;font-size:14px;line-height:1.5}.steps li{margin-bottom:10px}.cpy{display:flex;gap:6px;margin-top:6px}.cpy input{flex:1;height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:13px;background:var(--card);-webkit-user-select:text;user-select:text}
 .mem{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:12px;align-items:center;width:100%;background:var(--card);border-radius:18px;padding:8px;box-shadow:var(--sh);margin-top:8px}
 .mph{flex:none;width:64px;height:64px;border-radius:13px;overflow:hidden;background:linear-gradient(135deg,var(--c1),var(--c2));display:grid;place-items:center}.mph img{width:100%;height:100%;object-fit:cover}.mph svg{width:30px;stroke:#fff;fill:none;stroke-width:1.8}
@@ -196,7 +201,7 @@ nav.bn .plus svg{stroke:#fff;width:28px;height:28px;stroke-width:2.4}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 /* оновлення: якщо на сервері новіша версія, перезавантажуємось на свіжу копію */
-const APP_VER='16';
+const APP_VER='17';
 let verBusy=false;
 function checkVer(){if(verBusy)return;verBusy=true;fetch(location.pathname+'?ver='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{verBusy=false;const m=t.match(/APP_VER='(\d+)'/);if(!m||m[1]===APP_VER)return;
   const go=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);
@@ -333,7 +338,7 @@ function homeBody(){
   l.sort(S[sort]||S.prio);
   const own=tab===me||tab==='both';
   return remindBar()+`<div class="tabs">${order.map(w=>`<button data-t="${w}" class="${tab===w?'on':''}">${esc(w===me?'Моє':nm(w))}</button>`).join('')}</div>
-  ${partner?profStrip(tab):''}
+  ${partner?profStrip(tab):''}${me&&tab===me&&flt==='open'?(()=>{const ni=V().filter(x=>x.idea&&!x.got).length;return `<button class="ipill" data-goideas="1"><span>🤫</span><span><b>Мої ідеї для ${esc(nm(other(me)))}</b><small>${ni?ni+' '+plural(ni,'ідея','ідеї','ідей')+' · бачиш лише ти':'Записуй, що '+fv(other(me),'вона згадує','він згадує')+' мимохідь'}</small></span><i>›</i></button>`})():''}
   <div class="bar"><button class="chip ${flt==='open'?'on':''}" data-f="open">Бажання</button><button class="chip ${flt==='got'?'on':''}" data-f="got">Здійснені</button>${partner?`<button class="chip ${flt==='ideas'?'on':''}" data-f="ideas">🤫 Ідеї</button>`:''}
    <select class="sort" id="sort" aria-label="Сортування">${[['prio','Найбажаніші'],['new','Нові'],['cheap','Дешевші'],['dear','Дорожчі']].map(([v,t])=>`<option value="${v}" ${sort===v?'selected':''}>${t}</option>`).join('')}</select></div>
   ${used.length>1?`<div class="cats"><button class="chip ${cat?'':'on'}" data-c="">Усі</button>${used.map(k=>`<button class="chip ${cat===k?'on':''}" data-c="${k}">${esc(CATS[k][0])}</button>`).join('')}</div>`:''}
@@ -436,7 +441,7 @@ function detail(x){
    <div class="acts">${acts}</div></div>`);
 }
 function wishForm(x){
-  const n=!x;x=x||{id:uid(),who:view==='home'&&(tab===me||tab==='both')?tab:me,title:'',price:'',url:'',prio:2,cat:'other',occ:'',size:'',note:'',img:'',saved:0,got:false,res:'',at:Date.now()};
+  const n=!x||!!x._new;if(x&&x._new){x={...x};delete x._new}x=x||{id:uid(),who:view==='home'&&(tab===me||tab==='both')?tab:me,title:'',price:'',url:'',prio:2,cat:'other',occ:'',size:'',note:'',img:'',saved:0,got:false,res:'',at:Date.now()};
   const idea=!!x.idea;const whoOpts=[me,'both'].filter(Boolean);if(!whoOpts.includes(x.who))whoOpts.unshift(x.who);
   let img=okImg(x.img);
   const occs=[...new Set(['День народження','Новий рік','Річниця','14 лютого',...(cfg.ev||[]).map(e=>e.t)])];
@@ -485,6 +490,17 @@ function evForm(e){
   $('#ef').onsubmit=ev=>{ev.preventDefault();const t=$('#et').value.trim(),d=$('#ed').value;if(!t||!/^\d{4}-\d{2}-\d{2}$/.test(d))return;
     const ne={...e,t,d,rep:$('#er').checked,who:dlg.querySelector('input[name=ew]:checked').value};const l=(cfg.ev||[]).filter(v=>v.id!==e.id);l.push(ne);const bv=num($('#eb').value);const bud={a:{...(cfg.bud&&cfg.bud.a||{})},b:{...(cfg.bud&&cfg.bud.b||{})}};if(me){if(bv)bud[me][e.id]=bv;else delete bud[me][e.id]}cfg={...cfg,ev:l.slice(-50),bud};ov.classList.remove('open');saveCfg();if(n)toastCal(ne);else toast('Збережено')};
 }
+function addSheet(){const o=other(me),ni=V().filter(x=>x.idea&&!x.got).length;
+  openDlg(`<h3>Додати</h3>
+   <form id="qs" class="qsi"><label for="qsi"><b>🤫 Швидка ідея для ${esc(nm(o))}</b><small>Бачиш лише ти${ni?' · уже '+ni:''}</small></label><div class="qadd" style="margin-top:8px"><input id="qsi" maxlength="120" placeholder="Що ${esc(nm(o))} ${fv(o,'згадувала','згадував')} мимохідь?" autocomplete="off"><button class="btn main" aria-label="Зберегти ідею">+</button></div></form>
+   <div class="qgrid">
+    <button data-add="wish"><span>🎁</span><b>Моє бажання</b><small>з фото, ціною, посиланням</small></button>
+    <button data-add="idea"><span>🤫</span><b>Детальна ідея</b><small>для ${esc(nm(o))}, з фото й ціною</small></button>
+    <button data-add="both"><span>💞</span><b>Спільна мрія</b><small>відкладаємо разом</small></button>
+    <button data-add="mem"><span>📸</span><b>Спогад</b><small>що вже дарували</small></button>
+   </div>`);
+  $('#qs').onsubmit=e=>{e.preventDefault();const t=$('#qsi').value.trim();if(!t)return;put({id:uid(),who:o,title:t.slice(0,120),price:'',url:'',prio:2,cat:'other',occ:'',size:'',note:'',img:'',saved:0,got:false,res:'',idea:true,by:me,at:Date.now()});$('#qsi').value='';toast('Ідею збережено 🤫 Усі ідеї: '+nm(o)+' → 🤫 Ідеї');$('#qsi').focus()};
+}
 function profForm(){const p=prof(me);
   openDlg(`<h3>Мої розміри й смаки</h3><p class="hint" style="margin:-6px 0 12px">Це бачите ви обоє. Заповни, що хочеш.</p><form id="pf">${PROF.map(([k,l])=>`<div class="f"><label for="p_${k}">${esc(l)}</label><input id="p_${k}" maxlength="120" value="${esc(p[k]||'')}" placeholder="${esc({cloth:'S / M, джинси 27',shoe:'38',ring:'16,5',colors:'пудровий, оливковий',flowers:'півонії',sweets:'чорний шоколад',allergy:'лілії, горіхи',no:'м’які іграшки',other:'улюблений аромат, хобі'}[k])}"></div>`).join('')}
    <div class="dact"><button type="button" class="btn ghost" id="px">Скасувати</button><button class="btn main">Зберегти</button></div></form>`);
@@ -524,10 +540,12 @@ function remove(id){const x=W.find(v=>v.id===id);if(!x)return;del(id);toast('В�
 /* ---------- events ---------- */
 $('#set').onclick=setDlg;
 document.querySelector('nav.bn').addEventListener('click',e=>{const b=e.target.closest('[data-nav]');if(!b)return;const n=b.dataset.nav;
-  if(n==='add'){if(!me){whoDlg();return}wishForm();return}
+  if(n==='add'){if(!me){whoDlg();return}addSheet();return}
   if(n==='mine'){view='home';tab=me||'a'}else if(n==='her'){view='home';tab=me?other(me):'b'}else view=n;
   cat='';q='';scrollTo({top:0,behavior:'smooth'});render()});
 dlg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,get=id=>W.find(v=>v.id===id);
+  if(d.add){const o=other(me);if(d.add==='wish'){view='home';tab=me;wishForm()}else if(d.add==='both'){view='home';tab='both';wishForm()}else if(d.add==='mem')memForm();
+    else wishForm({id:uid(),who:o,title:'',price:'',url:'',prio:2,cat:'other',occ:'',size:'',note:'',img:'',saved:0,got:false,res:'',idea:true,by:me,at:Date.now(),_new:1});return}
   if(d.copy){const i=document.getElementById(d.copy);i.select();navigator.clipboard&&navigator.clipboard.writeText(i.value).then(()=>toast('Скопійовано')).catch(()=>toast('Скопіюй виділене вручну'));return}
   if(d.me)setMe(d.me);
   else if(d.ed){const x=get(d.ed);if(x)wishForm(x)}
@@ -540,7 +558,7 @@ dlg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return
 $('#main').addEventListener('submit',e=>{if(e.target.id!=='qadd')return;e.preventDefault();const i=$('#qi'),t=i.value.trim();if(!t)return;
   put({id:uid(),who:tab,title:t.slice(0,120),price:'',url:'',prio:2,cat:'other',occ:'',size:'',note:'',img:'',saved:0,got:false,res:'',idea:true,by:me,at:Date.now()});toast('Ідею збережено 🤫');setTimeout(()=>{const n=$('#qi');if(n)n.focus()},50)});
 $('#main').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.t){tab=d.t;cat='';render()}
+  if(d.t){tab=d.t;cat='';if(flt==='ideas')flt='open';render()}
   else if(d.f){flt=d.f;body()}
   else if(d.c!==undefined){cat=d.c;body()}
   else if(d.open){const x=W.find(v=>v.id===d.open);if(x)detail(x)}
@@ -552,6 +570,7 @@ $('#main').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   else if(d.act==='pushsetup')pushSetup();
   else if(d.act==='profed')profForm();
   else if(d.prof)profView(d.prof);
+  else if(d.goideas){view='home';tab=other(me);flt='ideas';render();scrollTo({top:0})}
   else if(d.evtab){evTab=d.evtab;render()}
   else if(d.act==='calall')toCalendar(cfg.ev||[]);
   else if(d.cal){const ev=(cfg.ev||[]).find(v=>v.id===d.cal);if(ev)toCalendar([ev])}
