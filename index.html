@@ -130,6 +130,12 @@ main{position:relative;margin-top:-30px;padding:0 18px calc(100px + env(safe-are
 .lnk{border:0;background:none;color:var(--mute);font-size:13px;font-weight:600;margin-top:8px;padding:6px 0;text-decoration:underline;text-underline-offset:3px}
 .bud{margin-top:8px}.bud>div:first-child{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:600;color:var(--mute);margin-bottom:4px}.bud .over{color:#d64a4a}
 .yr{font-size:18px;margin:18px 2px 4px}
+.plb{margin-top:8px;border:1px dashed var(--line);background:none;border-radius:10px;padding:5px 10px;font-size:13px;font-weight:700;color:var(--ink)}.plb.ok{border-style:solid;background:color-mix(in srgb,var(--mint) 60%,transparent);color:var(--mintInk)}
+.pll{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}.pli{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:6px 6px 6px 8px;box-shadow:var(--sh)}
+.pli span{flex:1;font-weight:600}.pli.dn span{text-decoration:line-through;color:var(--mute)}
+.plc{width:30px;height:30px;border-radius:9px;border:2px solid var(--line);background:none;color:#fff;font-weight:800;flex:none}.pli.dn .plc{background:#4cc38a;border-color:#4cc38a}
+.plx{width:34px;height:34px;border:0;background:none;color:var(--mute);font-size:20px;flex:none}
+.wp .drop,.dpr .drop{color:#2f9e6b}.wp s{font-size:12px;color:var(--mute)}
 .qsi label b{display:block;font-size:15px}.qsi label small{display:block;font-size:12.5px;color:var(--mute)}
 .qgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.qgrid button{border:1px solid var(--line);background:var(--card);border-radius:18px;padding:14px 12px;text-align:left;display:flex;flex-direction:column;gap:2px;box-shadow:var(--sh)}
 .qgrid span{font-size:26px;line-height:1.1;margin-bottom:4px}.qgrid b{font-size:15px}.qgrid small{font-size:12.5px;color:var(--mute);line-height:1.3}
@@ -201,7 +207,7 @@ nav.bn .plus svg{stroke:#fff;width:28px;height:28px;stroke-width:2.4}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 /* оновлення: якщо на сервері новіша версія, перезавантажуємось на свіжу копію */
-const APP_VER='18';
+const APP_VER='19';
 let verBusy=false;
 function checkVer(){if(verBusy)return;verBusy=true;fetch(location.pathname+'?ver='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{verBusy=false;const m=t.match(/APP_VER='(\d+)'/);if(!m||m[1]===APP_VER)return;
   const go=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);
@@ -247,7 +253,7 @@ const PRIO={3:'Дуже хочу',2:'Хочу',1:'Було б мило'};
 const HEART='<svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11.2A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.8C20 15.8 12 21 12 21z"/></svg>';
 const LS='wishlist-v1',LSME='wishlist-me';
 
-let W=[],cfg={a:'Влад',b:'Кохана',aImg:'',bImg:'',ev:[],prof:{a:{},b:{}},bud:{a:{},b:{}}},me='',tab='',view='home',flt='open',q='',cat='',sort='prio',evTab='ev';
+let W=[],cfg={a:'Влад',b:'Кохана',aImg:'',bImg:'',ev:[],prof:{a:{},b:{}},bud:{a:{},b:{}},plans:{a:{},b:{}},fx:''},me='',tab='',view='home',flt='open',q='',cat='',sort='prio',evTab='ev';
 let db=null,col=null,cfgRef=null,mode='local',code='';
 try{const o=JSON.parse(localStorage.getItem(LS)||'{}');if(Array.isArray(o.W))W=o.W;if(o.cfg)cfg={...cfg,...o.cfg}}catch(e){}
 try{me=localStorage.getItem(LSME)||'';sort=localStorage.getItem('wl-sort')||'prio'}catch(e){}
@@ -323,7 +329,7 @@ function card(x,i){
    <div class="ph" style="--c1:${c[1]};--c2:${c[2]}">${im?`<img src="${im}" alt="" loading="lazy">`:`<svg viewBox="0 0 64 64" aria-hidden="true">${c[3]}</svg>`}${bd?`<span class="bdg">${esc(bd)}</span>`:''}</div>
    <div class="wt">${esc(x.title)}</div>
    ${x.who==='both'&&p?`<div class="prog"><i style="width:${Math.min(100,num(x.saved)/p*100)}%"></i></div>`:''}
-   <div class="wp">${p?`<b>${esc(money(p))}</b>`:''}${(+x.prio||2)===3?`<span class="hp">${HEART}пріоритет</span>`:''}</div></button>`;
+   <div class="wp">${p?(num(x.lastPrice)&&num(x.lastPrice)<p&&!x.got?`<b class="drop">${esc(money(num(x.lastPrice)))}</b><s>${esc(money(p))}</s>`:`<b>${esc(money(p))}</b>`):''}${(+x.prio||2)===3?`<span class="hp">${HEART}пріоритет</span>`:''}</div></button>`;
 }
 function profStrip(w){const p=prof(w),f=PROF.filter(([k])=>p[k]);
   return `<button class="pstrip" data-prof="${w}"><b>Розміри й смаки</b>${f.length?`<span>${f.slice(0,4).map(([k,l])=>`<i>${esc(l)}: ${esc(String(p[k]).slice(0,24))}</i>`).join('')}${f.length>4?`<i>ще ${f.length-4}</i>`:''}</span>`:`<span><i>${esc(nm(w))} ще не ${fv(w,'заповнила','заповнив')}</i></span>`}</button>`}
@@ -354,7 +360,8 @@ function eventsBody(){
     return `<div class="ev"><div class="evd"><b>${n.getDate()}</b><small>${esc(n.toLocaleDateString('uk-UA',{month:'short'}).replace('.',''))}</small></div>
      <div class="evb"><h4>${esc(e.t)}</h4><p><span class="${d<=14?'soon':''}">${d===0?'Сьогодні! 🎉':d===1?'Завтра':'Через '+d+' '+plural(d,'день','дні','днів')}</span>${e.who&&e.who!=='both'?' · '+esc(nm(e.who)):''}${mineToGive.length?' · ти даруєш '+mineToGive.length+(ready?' (готово '+ready+')':''):''}</p>
      ${bud?`<div class="bud"><div><span>Бюджет ${esc(money(bud))}</span><span class="${spent>bud?'over':''}">${spent>bud?'понад на '+esc(money(spent-bud)):'лишилось '+esc(money(bud-spent))}</span></div><div class="prog"><i style="width:${Math.min(100,spent/bud*100)}%;${spent>bud?'background:#d64a4a':''}"></i></div></div>`:''}
-     ${ws.length?`<div class="evw">${ws.slice(0,4).map(x=>`<span>${esc(x.who==='both'?'Разом':nm(x.who))}: ${esc(x.title.slice(0,28))}</span>`).join('')}${ws.length>4?`<span>ще ${ws.length-4}</span>`:''}</div>`:''}</div>
+     ${ws.length?`<div class="evw">${ws.slice(0,4).map(x=>`<span>${esc(x.who==='both'?'Разом':nm(x.who))}: ${esc(x.title.slice(0,28))}</span>`).join('')}${ws.length>4?`<span>ще ${ws.length-4}</span>`:''}</div>`:''}
+     ${(()=>{const pl=((cfg.plans&&cfg.plans[me])||{})[e.id]||[];const dn=pl.filter(i=>i.done).length;return `<button class="plb ${pl.length&&dn===pl.length?'ok':''}" data-plan="${esc(e.id)}">📝 План свята${pl.length?` · ${dn}/${pl.length}`:''}</button>`})()}</div>
      <button class="btn sm ghost" data-eved="${esc(e.id)}">Змінити</button></div>`};
   remindBar();const segT=`<div class="tabs" style="margin-bottom:12px"><button data-evtab="ev" class="${evTab==='ev'?'on':''}">Події</button><button data-evtab="mem" class="${evTab==='mem'?'on':''}">Спогади</button></div>`;
   if(evTab==='mem')return segT+memBody();
@@ -387,6 +394,9 @@ function profileBody(){
    <div class="rowl"><div class="grow"><b>Імена й хто я</b><small>${esc(cfg.a)} і ${esc(cfg.b)}</small></div><button class="btn sm" data-act="set">Змінити</button></div>
    <div class="rowl"><div class="grow"><b>Фото профілю</b><small>Видно вам обом</small></div><button class="btn sm" data-act="avatar">${okImg(cfg[me+'Img'])?'Замінити':'Додати'}</button></div>
    <div class="rowl"><div class="grow"><b>Спільна хмара</b><small>${esc(stText)}${code?' · код '+esc(code.slice(0,6))+'…':''}</small></div><button class="btn sm" data-act="share">${code?'Посилання':'Під’єднати'}</button></div>
+   <div class="rowl"><div class="grow"><b>Резервна копія</b><small>Твої бажання, ідеї, події й фото у файлі</small></div><button class="btn sm" data-act="backup">Зберегти</button></div>
+   <div class="rowl"><div class="grow"><b>Відновити з копії</b><small>Додасть те, чого бракує, нічого не видаляє</small></div><label class="btn sm">Відкрити<input type="file" id="rst" accept=".json,application/json" hidden></label></div>
+   <div class="rowl"><div class="grow"><b>Автозаповнення з посилання</b><small>${cfg.fx?'Підключено ✓':'Потрібна адреса сервісу (Cloudflare)'}</small></div><button class="btn sm" data-act="fxset">${cfg.fx?'Змінити':'Підключити'}</button></div>
    <div class="rowl"><div class="grow"><b>Інший список</b><small>Встав посилання чи код, щоб перейти на інший спільний список</small></div><button class="btn sm" data-act="join">Вставити</button></div></div>`;
 }
 function body(){const m=$('#main');m.innerHTML=view==='home'?homeBody():view==='events'?eventsBody():profileBody();const s=$('#sort');if(s)s.onchange=e=>{sort=e.target.value;try{localStorage.setItem('wl-sort',sort)}catch(er){}body()}}
@@ -434,7 +444,7 @@ function detail(x){
   if((mine||both)&&!x.idea)acts+=`<button class="btn wide" data-got=""${esc(x.id)}">${x.got?'Повернути в бажання':both?'Здійснили 🎉':'Отримано 🎉'}</button>`;
   acts+=`<button class="btn" data-ed="${esc(x.id)}">Змінити</button><button class="btn danger" data-del="${esc(x.id)}">Видалити</button>`;
   openDlg(`<div class="det"><div class="dph" style="--c1:${c[1]};--c2:${c[2]}">${im?`<img src="${im}" alt="">`:`<svg viewBox="0 0 64 64" aria-hidden="true">${c[3]}</svg>`}</div>
-   <h3>${esc(x.title)}</h3>${p?`<div class="dpr">${esc(money(p))}</div>`:''}
+   <h3>${esc(x.title)}</h3>${p?`<div class="dpr">${num(x.lastPrice)&&num(x.lastPrice)<p?`<span class="drop">${esc(money(num(x.lastPrice)))}</span> <s style="font-size:16px;color:var(--mute);font-weight:600">${esc(money(p))}</s>`:esc(money(p))}</div>`:''}${x.lastPrice&&x.pchk?`<p class="hint" style="margin:2px 0 0">Ціну за посиланням перевірено ${esc(new Date(x.pchk).toLocaleDateString('uk-UA',{day:'numeric',month:'long'}))}${num(x.lastPrice)<p?' · дешевше на '+esc(money(p-num(x.lastPrice))):''}</p>`:''}
    <div class="tags">${x.idea?'<span>Таємна ідея 🤫</span>':`<span>${esc(PRIO[+x.prio||2])}</span>`}<span>${esc(c[0])}</span>${x.occ?`<span>${esc(x.occ)}</span>`:''}${x.size?`<span>${esc(x.size)}</span>`:''}<span>${esc(both?'Разом':nm(x.who))}</span></div>
    ${both&&p?`<p class="hint" style="margin:0 0 6px">Відкладено ${esc(money(sv))} з ${esc(money(p))} · лишилось ${esc(money(Math.max(0,p-sv)))}</p><div class="prog" style="margin:0 0 8px"><i style="width:${Math.min(100,sv/p*100)}%"></i></div>`:''}
    ${x.note?`<div class="nt">${esc(x.note)}</div>`:''}${step}
@@ -451,7 +461,7 @@ function wishForm(x){
    <div class="two"><div class="f"><label for="wp">Ціна, ₴</label><input id="wp" inputmode="decimal" maxlength="12" value="${esc(x.price)}" placeholder="0"></div>
    <div class="f"><label for="wc">Категорія</label><select id="wc">${Object.entries(CATS).map(([k,v])=>`<option value="${k}" ${x.cat===k?'selected':''}>${esc(v[0])}</option>`).join('')}</select></div></div>
    <div class="f" ${idea?'hidden':''}><label>Наскільки хочеться</label><div class="seg">${[3,2,1].map(p=>`<label><input type="radio" name="pr" value="${p}" ${(+x.prio||2)===p?'checked':''}><span>${PRIO[p]}</span></label>`).join('')}</div></div>
-   <div class="f"><label for="wu">Посилання на товар</label><input id="wu" inputmode="url" maxlength="600" value="${esc(x.url)}" placeholder="https://rozetka.com.ua/…"></div>
+   <div class="f"><label for="wu">Посилання на товар</label><div class="cpy" style="margin:0"><input id="wu" inputmode="url" maxlength="600" value="${esc(x.url)}" placeholder="https://rozetka.com.ua/…" style="height:48px;font-size:16px">${cfg.fx?'<button type="button" class="btn sm main" id="wfx" style="min-height:48px">Заповнити</button>':''}</div><small class="hint" id="wfxs" style="margin:2px 0 0">${cfg.fx?'Встав посилання, і назва, фото й ціна підтягнуться самі':''}</small></div>
    <div class="two"><div class="f"><label for="wo">Привід</label><input id="wo" maxlength="40" list="occs" value="${esc(x.occ)}" placeholder="Будь-коли"><datalist id="occs">${occs.map(o=>`<option>${esc(o)}</option>`).join('')}</datalist></div>
    <div class="f"><label for="ws">Розмір / колір</label><input id="ws" maxlength="40" value="${esc(x.size)}" placeholder="M, чорний"></div></div>
    <div class="f"><label for="wn">Нотатка</label><textarea id="wn" maxlength="600" placeholder="Модель, де бачив, на що звернути увагу">${esc(x.note)}</textarea></div>
@@ -459,6 +469,14 @@ function wishForm(x){
    <div class="dact"><button type="button" class="btn ghost" id="wx">Скасувати</button><button class="btn main">Зберегти</button></div></form>`);
   $('#wx').onclick=closeDlg;
   $('#wrm').onclick=()=>{img='';$('#wim').hidden=true;$('#wrm').hidden=true};
+  const fill=async()=>{const u=safeUrl($('#wu').value);if(!u||!cfg.fx)return;const st=$('#wfxs');st.textContent='Шукаю назву, фото й ціну…';
+    try{const r=await fetch(cfg.fx+'/?url='+encodeURIComponent(u));const j=await r.json();if(!r.ok||j.error)throw new Error(j.error||r.status);
+      if(j.title&&!$('#wt').value.trim())$('#wt').value=String(j.title).slice(0,120);if(j.price&&!$('#wp').value.trim())$('#wp').value=String(Math.round(j.price));
+      if(j.image&&!img){try{const ib=await (await fetch(cfg.fx+'/img?url='+encodeURIComponent(j.image))).blob();img=await shrink(ib,720,150000);$('#wim').src=img;$('#wim').hidden=false;$('#wrm').hidden=false}catch(e){}}
+      st.textContent=[j.title?'назва ✓':'',j.price?'ціна ✓':'',img?'фото ✓':''].filter(Boolean).join(' · ')||'Сайт нічого не віддав, заповни вручну'}
+    catch(e){st.textContent='Не вдалося підтягнути: сайт не пускає. Заповни вручну'}};
+  if($('#wfx'))$('#wfx').onclick=fill;
+  $('#wu').addEventListener('paste',()=>setTimeout(()=>{if(cfg.fx&&!$('#wt').value.trim())fill()},60));
   $('#wfi').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{img=await shrink(f,720,150000);$('#wim').src=img;$('#wim').hidden=false;$('#wrm').hidden=false}catch(er){toast('Не вдалося прочитати фото')}};
   $('#wf').onsubmit=e=>{e.preventDefault();const t=$('#wt').value.trim();if(!t)return;const who=dlg.querySelector('input[name=who]:checked').value;
     put({...x,who,title:t,price:$('#wp').value.trim(),cat:$('#wc').value,prio:+dlg.querySelector('input[name=pr]:checked').value,url:$('#wu').value.trim(),occ:$('#wo').value.trim(),size:$('#ws').value.trim(),note:$('#wn').value.trim(),img,res:who===x.who?(x.res||''):''});
@@ -501,6 +519,36 @@ function addSheet(){const o=other(me),ni=V().filter(x=>x.idea&&!x.got).length;
    </div>`);
   $('#qs').onsubmit=e=>{e.preventDefault();const t=$('#qsi').value.trim();if(!t)return;put({id:uid(),who:o,title:t.slice(0,120),price:'',url:'',prio:2,cat:'other',occ:'',size:'',note:'',img:'',saved:0,got:false,res:'',idea:true,by:me,at:Date.now()});$('#qsi').value='';toast('Ідею збережено 🤫 Усі ідеї: '+nm(o)+' → 🤫 Ідеї');$('#qsi').focus()};
 }
+const PRESETS=['Квіти','Торт','Столик у ресторані','Листівка','Подарунок запаковано','Повітряні кульки','Фотограф','Одяг на свято'];
+function planDlg(id){const e=(cfg.ev||[]).find(v=>v.id===id);if(!e||!me)return;const all=(cfg.plans&&cfg.plans[me])||{};const pl=all[id]||[];
+  const save=l=>{const np={...((cfg.plans&&cfg.plans[me])||{})};if(l.length)np[id]=l;else delete np[id];cfg={...cfg,plans:{...(cfg.plans||{}),[me]:np}};saveCfg();planDlg(id)};
+  const rest=PRESETS.filter(t=>!pl.some(i=>i.t.toLowerCase()===t.toLowerCase()));
+  openDlg(`<h3>План свята</h3><p class="hint" style="margin:-6px 0 12px">${esc(evName(e))} · бачиш лише ти. За 3 дні нагадаю, якщо щось не відмічено.</p>
+   <div class="pll">${pl.map(i=>`<div class="pli ${i.done?'dn':''}"><button class="plc" data-pt="${esc(i.id)}" aria-label="Відмітити">${i.done?'✓':''}</button><span>${esc(i.t)}</span><button class="plx" data-px="${esc(i.id)}" aria-label="Видалити">×</button></div>`).join('')||'<p class="hint" style="margin:0">Поки порожньо. Додай пункти нижче.</p>'}</div>
+   <form class="qadd" id="plf"><input id="pli" maxlength="80" placeholder="Що ще треба зробити?" autocomplete="off"><button class="btn main" aria-label="Додати пункт">+</button></form>
+   ${rest.length?`<div class="cats" style="flex-wrap:wrap;overflow:visible">${rest.map(t=>`<button class="chip" data-pp="${esc(t)}">+ ${esc(t)}</button>`).join('')}</div>`:''}
+   <div class="dact"><button class="btn" id="plok">Готово</button></div>`);
+  $('#plok').onclick=()=>ov.classList.remove('open');
+  $('#plf').onsubmit=ev=>{ev.preventDefault();const t=$('#pli').value.trim();if(!t)return;save([...pl,{id:uid(),t:t.slice(0,80),done:false}]);setTimeout(()=>{const i=$('#pli');if(i)i.focus()},50)};
+  dlg.querySelectorAll('[data-pp]').forEach(b=>b.onclick=()=>save([...pl,{id:uid(),t:b.dataset.pp,done:false}]));
+  dlg.querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>save(pl.map(i=>i.id===b.dataset.pt?{...i,done:!i.done}:i)));
+  dlg.querySelectorAll('[data-px]').forEach(b=>b.onclick=()=>save(pl.filter(i=>i.id!==b.dataset.px)));
+}
+async function doBackup(){
+  const strip=x=>x.who===me&&!x.idea?(({res,gs,...r})=>r)(x):x;
+  const data={app:'nash-wishlist',v:1,at:new Date().toISOString(),me,wishes:V().map(strip),cfg:{a:cfg.a,b:cfg.b,ev:cfg.ev||[],prof:cfg.prof||{},bud:{[me]:(cfg.bud||{})[me]||{}},plans:{[me]:(cfg.plans||{})[me]||{}},aImg:cfg.aImg||'',bImg:cfg.bImg||''}};
+  const txt=JSON.stringify(data),name='vish-list-'+dkey(new Date())+'.json',file=new File([txt],name,{type:'application/json'});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Резервна копія віш-листа'});toast('Збережи файл у «Файли» або надішли собі');return}}catch(e){if(e&&e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('Файл збережено')}
+async function doRestore(f){try{const d=JSON.parse(await f.text());if(d.app!=='nash-wishlist'||!Array.isArray(d.wishes))throw 0;
+  const have=new Set(W.map(x=>x.id));let n=0;for(const x of d.wishes){if(x&&typeof x.title==='string'&&['a','b','both'].includes(x.who)&&!have.has(x.id)){await put({...x,id:String(x.id||uid()).slice(0,40)});n++}}
+  const c=d.cfg||{};const evIds=new Set((cfg.ev||[]).map(e=>e.id));const ev=[...(cfg.ev||[]),...(Array.isArray(c.ev)?c.ev.filter(e=>e&&!evIds.has(e.id)&&/^\d{4}-\d{2}-\d{2}$/.test(e.d)):[])].slice(-50);
+  cfg={...cfg,ev,prof:{...(c.prof||{}),...(cfg.prof||{})},plans:{...(cfg.plans||{}),[me]:{...((c.plans||{})[me]||{}),...((cfg.plans||{})[me]||{})}},bud:{...(cfg.bud||{}),[me]:{...((c.bud||{})[me]||{}),...((cfg.bud||{})[me]||{})}}};await saveCfg();
+  toast('Відновлено: '+n+' '+plural(n,'запис','записи','записів'))}catch(e){toast('Це не схоже на резервну копію віш-листа')}}
+function fxDlg(){openDlg(`<h3>Автозаповнення з посилання</h3><p class="hint" style="margin:-6px 0 12px">Встав адресу свого сервісу Cloudflare (вигляду https://…workers.dev). Як його створити, написано в чаті з Claude.</p>
+  <form id="fxf"><div class="f"><label for="fxu">Адреса сервісу</label><input id="fxu" inputmode="url" value="${esc(cfg.fx||'')}" placeholder="https://vish-list.ім’я.workers.dev"></div>
+  <div class="dact"><button type="button" class="btn ghost" id="fxx">Скасувати</button><button class="btn main">Зберегти</button></div></form>`);
+  $('#fxx').onclick=closeDlg;$('#fxf').onsubmit=async e=>{e.preventDefault();let u=$('#fxu').value.trim().replace(/\/+$/,'');if(u&&!/^https:\/\/[^\s<>"']+$/.test(u)){toast('Адреса має починатися з https://');return}cfg={...cfg,fx:u};ov.classList.remove('open');await saveCfg();toast(u?'Автозаповнення підключено':'Вимкнено')}}
 function profForm(){const p=prof(me);
   openDlg(`<h3>Мої розміри й смаки</h3><p class="hint" style="margin:-6px 0 12px">Це бачите ви обоє. Заповни, що хочеш.</p><form id="pf">${PROF.map(([k,l])=>`<div class="f"><label for="p_${k}">${esc(l)}</label><input id="p_${k}" maxlength="120" value="${esc(p[k]||'')}" placeholder="${esc({cloth:'S / M, джинси 27',shoe:'38',ring:'16,5',colors:'пудровий, оливковий',flowers:'півонії',sweets:'чорний шоколад',allergy:'лілії, горіхи',no:'м’які іграшки',other:'улюблений аромат, хобі'}[k])}"></div>`).join('')}
    <div class="dact"><button type="button" class="btn ghost" id="px">Скасувати</button><button class="btn main">Зберегти</button></div></form>`);
@@ -555,6 +603,7 @@ dlg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return
   else if(d.res){const x=get(d.res);if(!x)return;const on=x.res!==me;put({...x,res:on?me:'',gs:on?'chosen':''});if(on){const y=get(d.res);if(y)detail(y)}else ov.classList.remove('open');toast(on?'Записано: даруєш ти. '+nm(x.who)+' цього не побачить':'Резерв знято',()=>put(x))}
   else if(d.gs){const x=get(d.id);if(!x)return;if(d.gs==='given'){put({...x,gs:'given',got:true,gotAt:Date.now(),idea:false});ov.classList.remove('open');toast('Подаровано 🎉 Подарунок перейшов у Спогади',()=>put(x))}else{put({...x,gs:d.gs});const y=get(d.id);if(y)detail(y)}}
 });
+$('#main').addEventListener('change',e=>{if(e.target.id==='rst'&&e.target.files[0]){doRestore(e.target.files[0]);e.target.value=''}});
 $('#main').addEventListener('submit',e=>{if(e.target.id!=='qadd')return;e.preventDefault();const i=$('#qi'),t=i.value.trim();if(!t)return;
   put({id:uid(),who:tab,title:t.slice(0,120),price:'',url:'',prio:2,cat:'other',occ:'',size:'',note:'',img:'',saved:0,got:false,res:'',idea:true,by:me,at:Date.now()});toast('Ідею збережено 🤫');setTimeout(()=>{const n=$('#qi');if(n)n.focus()},50)});
 $('#main').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -565,6 +614,9 @@ $('#main').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   else if(d.eved){const ev=(cfg.ev||[]).find(v=>v.id===d.eved);if(ev)evForm(ev)}
   else if(d.act==='evadd')evForm();
   else if(d.act==='memadd')memForm();
+  else if(d.plan)planDlg(d.plan);
+  else if(d.act==='backup')doBackup();
+  else if(d.act==='fxset')fxDlg();
   else if(d.act==='pushon')enablePush();
   else if(d.act==='pushoff')disablePush();
   else if(d.act==='pushsetup')pushSetup();
@@ -631,7 +683,9 @@ let unsubs=[];
 function readCfg(d){const ev=Array.isArray(d.ev)?d.ev.filter(e=>e&&typeof e.t==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(e.d)).slice(0,50):[];
   const cl=o=>{const r={};if(o&&typeof o==='object')for(const k of Object.keys(o).slice(0,60)){const v=o[k];if(typeof v==='string')r[k]=v.slice(0,200);else if(typeof v==='number'&&isFinite(v))r[k]=v}return r};
   return {a:String(d.a||'Влад').slice(0,24),b:String(d.b||'Кохана').slice(0,24),aImg:okImg(d.aImg),bImg:okImg(d.bImg),ev,at:+d.at||0,
-   prof:{a:cl(d.prof&&d.prof.a),b:cl(d.prof&&d.prof.b)},bud:{a:cl(d.bud&&d.bud.a),b:cl(d.bud&&d.bud.b)},vapid:typeof d.vapid==='string'?d.vapid.slice(0,100):''}}
+   prof:{a:cl(d.prof&&d.prof.a),b:cl(d.prof&&d.prof.b)},bud:{a:cl(d.bud&&d.bud.a),b:cl(d.bud&&d.bud.b)},vapid:typeof d.vapid==='string'?d.vapid.slice(0,100):'',fx:typeof d.fx==='string'&&/^https:\/\/[^\s<>"']+$/.test(d.fx)?d.fx.slice(0,200):'',
+   plans:{a:clP(d.plans&&d.plans.a),b:clP(d.plans&&d.plans.b)}}}
+function clP(o){const r={};if(o&&typeof o==='object')for(const k of Object.keys(o).slice(0,60)){const l=o[k];if(Array.isArray(l))r[k]=l.filter(i=>i&&typeof i.t==='string').slice(0,40).map(i=>({id:String(i.id||'').slice(0,20),t:i.t.slice(0,80),done:!!i.done}))}return r}
 function connect(){
   unsubs.forEach(f=>f());unsubs=[];
   if(!code||!db)return;
@@ -669,6 +723,9 @@ if(!me)whoDlg();else if(!code)setupDlg();
   }catch(e){const c=String(e&&e.code||e&&e.message||e).replace('auth/','');console.error(e);
     setStatus('local',c.includes('operation-not-allowed')||c.includes('admin-restricted')?'Увімкни анонімний вхід у Firebase':c.includes('network')?'Немає інтернету':'Хмара: '+c.slice(0,60));render()}
 })();
+addEventListener('offline',()=>setStatus('local','Без інтернету: зміни збережуться й відправляться пізніше'));
+addEventListener('online',()=>{if(mode==='cloud')setStatus('cloud','Синхронізація…')});
+if(!navigator.onLine)setTimeout(()=>setStatus('local','Без інтернету: показую збережене'),300);
 addEventListener('hashchange',()=>{const m=location.hash.match(/k=([A-Za-z0-9]{24,64})/);if(m&&m[1]!==code){rememberCode(m[1]);connect()}});
 }
 </script>

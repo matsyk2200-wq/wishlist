@@ -55,7 +55,9 @@ if ((hour === 9 && st.evDay !== today) || force) {
       if (d === 14 && giver) msgs.push({ to, tag: e.id + '-14', title: '🎁 Через 2 тижні: ' + evName(e), body: gifts.length ? 'Подарунок уже обрано ✓ Перевір, чи встигаєш купити й запакувати' : 'Час підготувати подарунок. Зазирни в список бажань' });
       if (d === 7 && giver && !gifts.length) msgs.push({ to, tag: e.id + '-7', title: '⏳ Тиждень до: ' + evName(e), body: 'А подарунок ще не обрано' });
       if (d === 7 && giver && gifts.length && gifts.some(x => !['bought', 'wrapped'].includes(x.gs))) msgs.push({ to, tag: e.id + '-7', title: '⏳ Тиждень до: ' + evName(e), body: 'Подарунок обрано, але ще не куплено' });
-      if (d === 1) msgs.push({ to, tag: e.id + '-1', title: '⏰ Завтра: ' + evName(e), body: giver ? (gifts.some(x => x.gs === 'wrapped') ? 'Подарунок запаковано ✓' : 'Перевір, чи все готово') : 'Гарного свята завтра!' });
+      const undone = ((cfg.plans && cfg.plans[to] && cfg.plans[to][e.id]) || []).filter(i => !i.done).map(i => i.t);
+      if (d === 3 && undone.length) msgs.push({ to, tag: e.id + '-3', title: '📝 За 3 дні: ' + evName(e), body: 'Ще не зроблено: ' + undone.slice(0, 4).join(', ') + (undone.length > 4 ? ` і ще ${undone.length - 4}` : '') });
+      if (d === 1) msgs.push({ to, tag: e.id + '-1', title: '⏰ Завтра: ' + evName(e), body: undone.length ? 'У плані не відмічено: ' + undone.slice(0, 3).join(', ') : giver ? (gifts.some(x => x.gs === 'wrapped') ? 'Подарунок запаковано ✓' : 'Перевір, чи все готово') : 'Гарного свята завтра!' });
       if (d === 0) msgs.push({ to, tag: e.id + '-0', title: '🎉 Сьогодні: ' + evName(e), body: giver ? 'Не забудь подарунок!' : 'Зі святом!' });
     }
   }
@@ -73,6 +75,26 @@ if (last) {
   }
 }
 st.last = now;
+
+// --- стеження за ціною (кожне посилання не частіше ніж раз на 6 год, до 15 за запуск)
+const { readProduct } = await import('./price.mjs');
+const num = v => parseFloat(String(v ?? '').replace(/[\s\u00a0]/g, '').replace(',', '.')) || 0;
+const due = wishes.filter(x => !x.got && num(x.price) > 0 && /^https?:\/\//i.test(String(x.url || '').trim()) && (!x.pchk || now - Number(x.pchk) > 6 * 3600e3)).slice(0, 15);
+for (const x of due) {
+  let info = null; try { info = await readProduct(String(x.url).trim()); } catch (e) { console.log('Ціна: не вдалося', x.url, String(e).slice(0, 80)); }
+  const fields = { pchk: { integerValue: String(now) } }; const mask = ['pchk'];
+  if (info && info.price > 0) {
+    fields.lastPrice = { doubleValue: info.price }; mask.push('lastPrice');
+    const base = num(x.pdrop) || num(x.price);
+    if (info.price <= base * 0.97 && base - info.price >= 50) {
+      fields.pdrop = { doubleValue: info.price }; mask.push('pdrop');
+      const diff = Math.round(base - info.price).toLocaleString('uk-UA'), np = Math.round(info.price).toLocaleString('uk-UA');
+      const tos = x.idea ? [x.by] : x.who === 'both' ? ['a', 'b'] : [x.who, other(x.who)];
+      for (const to of tos) msgs.push({ to, tag: 'price-' + x.id, title: '💸 Подешевшало на ' + diff + ' ₴', body: (x.idea || x.who === 'both' || x.who === to ? x.title : `${nm(x.who)}: ${x.title}`) + ' — тепер ' + np + ' ₴' });
+    }
+  }
+  await fetch(BASE + '/wishes/' + x.id + '?' + mask.map(m => 'updateMask.fieldPaths=' + m).join('&'), { method: 'PATCH', headers: H, body: JSON.stringify({ fields }) });
+}
 
 let sent = 0, gone = 0;
 for (const m of msgs) {
