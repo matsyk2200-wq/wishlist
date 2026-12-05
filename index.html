@@ -209,7 +209,7 @@ nav.bn .plus svg{stroke:#fff;width:28px;height:28px;stroke-width:2.4}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 /* оновлення: якщо на сервері новіша версія, перезавантажуємось на свіжу копію */
-const APP_VER='20';
+const APP_VER='21';
 let verBusy=false;
 function checkVer(){if(verBusy)return;verBusy=true;fetch(location.pathname+'?ver='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{verBusy=false;const m=t.match(/APP_VER='(\d+)'/);if(!m||m[1]===APP_VER)return;
   const go=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);
@@ -475,7 +475,9 @@ function wishForm(x){
     try{const r=await fetch(cfg.fx+'/?url='+encodeURIComponent(u));const j=await r.json();if(!r.ok||j.error)throw new Error(j.error||r.status);
       if(j.title&&!$('#wt').value.trim())$('#wt').value=String(j.title).slice(0,120);if(j.price&&!$('#wp').value.trim())$('#wp').value=String(Math.round(j.price));
       if(j.image&&!img){try{const ib=await (await fetch(cfg.fx+'/img?url='+encodeURIComponent(j.image))).blob();img=await shrink(ib,720,150000);$('#wim').src=img;$('#wim').hidden=false;$('#wrm').hidden=false}catch(e){}}
-      st.textContent=[j.title?'назва ✓':'',j.price?'ціна ✓':'',img?'фото ✓':''].filter(Boolean).join(' · ')||'Сайт нічого не віддав, заповни вручну'}
+      if(!j.title&&!j.price&&!j.image){const g=slugTitle(u);if(g&&!$('#wt').value.trim())$('#wt').value=g;
+        st.textContent='Цей магазин не дозволяє автоматично читати свої сторінки. '+(g?'Назву взяв з посилання, ціну й фото додай вручну':'Заповни вручну');return}
+      st.textContent=[j.title?'назва ✓':'',j.price?'ціна ✓':'',img?'фото ✓':''].filter(Boolean).join(' · ')+(j.price?'':' · ціни на сторінці немає, можливо це не сторінка товару')}
     catch(e){st.textContent='Не вдалося підтягнути: сайт не пускає. Заповни вручну'}};
   if($('#wfx'))$('#wfx').onclick=fill;
   $('#wu').addEventListener('paste',()=>setTimeout(()=>{if(cfg.fx&&!$('#wt').value.trim())fill()},60));
@@ -485,6 +487,8 @@ function wishForm(x){
     const dup=n&&V().find(o=>o.got&&o.title.trim().toLowerCase()===t.toLowerCase());
     ov.classList.remove('open');view='home';tab=who;render();toast(dup?'Схоже, «'+dup.title+'» вже дарували раніше':idea?'Ідею збережено':n?'Бажання додано':'Збережено')};
 }
+function slugTitle(u){try{const seg=new URL(u).pathname.split('/').filter(Boolean).filter(x=>!/^(ua|ru|uk|en|p\d+|\d+|product|products|item|goods|catalog|c\d+)$/i.test(x)).pop()||'';
+  const t=decodeURIComponent(seg).replace(/\.(html?|php)$/i,'').replace(/[-_+]+/g,' ').replace(/\s+/g,' ').trim();return t.length>2?t.charAt(0).toUpperCase()+t.slice(1):''}catch(e){return ''}}
 function shrink(f,m,lim){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const s=Math.min(1,m/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);let qy=.8,d=c.toDataURL('image/jpeg',qy);while(d.length>lim&&qy>.35){qy-=.1;d=c.toDataURL('image/jpeg',qy)}ok(d)};im.onerror=no;im.src=u})}
 function pickAvatar(w){if(!w)return;const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async()=>{const f=i.files[0];if(!f)return;try{const d=await shrink(f,240,40000);cfg={...cfg,[w+'Img']:d};saveCfg();toast('Фото оновлено')}catch(e){toast('Не вдалося прочитати фото')}};i.click()}
 function saveDlg(x){
