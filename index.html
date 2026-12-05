@@ -173,9 +173,17 @@ nav.bn .plus svg{stroke:#fff;width:28px;height:28px;stroke-width:2.4}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 /* оновлення: якщо на сервері новіша версія, перезавантажуємось на свіжу копію */
-const APP_VER='8';
-function checkVer(){fetch(location.pathname+'?ver='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/APP_VER='(\d+)'/);if(m&&m[1]!==APP_VER){let k='';try{k=sessionStorage.getItem('upd')}catch(e){}if(k!==m[1]){try{sessionStorage.setItem('upd',m[1])}catch(e){}location.replace(location.pathname+'?v='+m[1]+location.hash)}}}).catch(()=>{})}
-checkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});
+const APP_VER='9';
+let verBusy=false;
+function checkVer(){if(verBusy)return;verBusy=true;fetch(location.pathname+'?ver='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{verBusy=false;const m=t.match(/APP_VER='(\d+)'/);if(!m||m[1]===APP_VER)return;
+  const go=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);
+  const busy=()=>document.getElementById('ov')?.classList.contains('open')||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'');
+  if(!busy()){go();return}
+  const iv=setInterval(()=>{if(!busy()){clearInterval(iv);go()}},2000)}).catch(()=>{verBusy=false})}
+checkVer();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});
+addEventListener('pageshow',checkVer);addEventListener('focus',checkVer);addEventListener('online',checkVer);
+setInterval(()=>{if(!document.hidden)checkVer()},60000);
 /* Налаштування Firebase (не секрет: так працює будь-який сайт на Firebase) */
 const FB_CONFIG = {
   apiKey: "AIzaSyCKrGLcwV9lethjy5r95qAIPS2uw5HZHdg",
