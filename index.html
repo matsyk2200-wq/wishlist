@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#3a2226" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Віш-лист">
 <link rel="apple-touch-icon" href="icon-180.png?v=2">
 <link rel="icon" href="icon-192.png?v=2">
@@ -29,7 +29,10 @@
 --sh:light-dark(0 2px 10px -4px rgba(150,80,50,.18),0 2px 10px -4px rgba(0,0,0,.5));--shH:light-dark(0 16px 34px -14px rgba(170,80,50,.35),0 16px 34px -14px rgba(0,0,0,.7))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
-html{background:var(--bg)}
+html{background:var(--bg);-webkit-text-size-adjust:100%;touch-action:manipulation}
+body{overscroll-behavior-y:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,.nt,.dlg textarea{-webkit-user-select:text;user-select:text}
+img{-webkit-user-drag:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,h4{font-weight:800;line-height:1.12;margin:0;text-wrap:balance}
 button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
@@ -118,7 +121,11 @@ main{position:relative;margin-top:-30px;padding:0 18px calc(110px + env(safe-are
 .rowl{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.rowl:first-of-type{border-top:0}
 .rowl .grow{flex:1}.rowl small{display:block;color:var(--mute);font-size:13px}
 .hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+#inst{position:relative;z-index:3;margin:-30px 18px 14px;padding:14px 16px;border-radius:18px;background:var(--card);box-shadow:var(--shH);font-size:14px;line-height:1.45}
+#inst b{display:block;font-size:15px;margin-bottom:4px}#inst ol{margin:6px 0 0;padding-left:20px}#inst button{position:absolute;top:8px;right:8px;width:34px;height:34px;border:0;border-radius:10px;background:var(--soft);font-size:18px;line-height:1}
+#inst+main{margin-top:0}
 </style>
+<div id="inst" hidden></div>
 <main id="main"></main>
 </div>
 
@@ -173,7 +180,7 @@ nav.bn .plus svg{stroke:#fff;width:28px;height:28px;stroke-width:2.4}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 /* оновлення: якщо на сервері новіша версія, перезавантажуємось на свіжу копію */
-const APP_VER='9';
+const APP_VER='10';
 let verBusy=false;
 function checkVer(){if(verBusy)return;verBusy=true;fetch(location.pathname+'?ver='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{verBusy=false;const m=t.match(/APP_VER='(\d+)'/);if(!m||m[1]===APP_VER)return;
   const go=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);
@@ -442,6 +449,14 @@ $('#main').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   else if(d.act==='share')code?shareDlg(false):setupDlg();
 });
 
+/* ---------- як окремий додаток ---------- */
+{const sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+ const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ let hid='';try{hid=localStorage.getItem('wl-inst-hide')||''}catch(e){}
+ if(!sa&&(ios||/Android/.test(navigator.userAgent))&&!hid){const el=$('#inst');el.hidden=false;
+  el.innerHTML=ios?'<button aria-label="Сховати">×</button><b>Встанови як окремий додаток</b>Так він відкриватиметься з іконки на весь екран, без Safari:<ol><li>Унизу Safari натисни «Поділитися» (квадрат зі стрілкою)</li><li>«На початковий екран»</li><li>Перемикач «Відкрити як вебзастосунок» має бути увімкнений → «Додати»</li></ol>'
+   :'<button aria-label="Сховати">×</button><b>Встанови як окремий додаток</b>Меню браузера ⋮ → «Додати на головний екран» або «Встановити додаток».';
+  el.querySelector('button').onclick=()=>{el.hidden=true;try{localStorage.setItem('wl-inst-hide','1')}catch(e){}}}}
 /* ---------- start ---------- */
 setStatus('local','Збережено на цьому пристрої');
 let unsubs=[];
