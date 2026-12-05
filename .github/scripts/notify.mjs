@@ -83,14 +83,14 @@ const due = wishes.filter(x => !x.got && num(x.price) > 0 && /^https?:\/\//i.tes
 for (const x of due) {
   let info = null; try { info = await readProduct(String(x.url).trim()); } catch (e) { console.log('Ціна: не вдалося', x.url, String(e).slice(0, 80)); }
   const fields = { pchk: { integerValue: String(now) } }; const mask = ['pchk'];
-  if (info && info.price > 0) {
+  if (info && info.price > 0 && (!info.currency || info.currency === (x.cur || 'UAH'))) {
     fields.lastPrice = { doubleValue: info.price }; mask.push('lastPrice');
     const base = num(x.pdrop) || num(x.price);
-    if (info.price <= base * 0.97 && base - info.price >= 50) {
+    if (info.price <= base * 0.97 && base - info.price >= (x.cur && x.cur !== 'UAH' ? 2 : 50)) {
       fields.pdrop = { doubleValue: info.price }; mask.push('pdrop');
-      const diff = Math.round(base - info.price).toLocaleString('uk-UA'), np = Math.round(info.price).toLocaleString('uk-UA');
+      const sym = v => { const s = Math.round(v).toLocaleString('uk-UA'); return x.cur === 'USD' ? '$' + s : x.cur === 'EUR' ? '€' + s : s + ' ₴'; }, diff = sym(base - info.price), np = sym(info.price);
       const tos = x.idea ? [x.by] : x.who === 'both' ? ['a', 'b'] : [x.who, other(x.who)];
-      for (const to of tos) msgs.push({ to, tag: 'price-' + x.id, title: '💸 Подешевшало на ' + diff + ' ₴', body: (x.idea || x.who === 'both' || x.who === to ? x.title : `${nm(x.who)}: ${x.title}`) + ' — тепер ' + np + ' ₴' });
+      for (const to of tos) msgs.push({ to, tag: 'price-' + x.id, title: '💸 Подешевшало на ' + diff, body: (x.idea || x.who === 'both' || x.who === to ? x.title : `${nm(x.who)}: ${x.title}`) + ' — тепер ' + np });
     }
   }
   await fetch(BASE + '/wishes/' + x.id + '?' + mask.map(m => 'updateMask.fieldPaths=' + m).join('&'), { method: 'PATCH', headers: H, body: JSON.stringify({ fields }) });

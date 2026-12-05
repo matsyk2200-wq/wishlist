@@ -4,12 +4,12 @@ const num = v => { const n = parseFloat(String(v ?? '').replace(/[\s ]/g, '').r
 const decode = s => String(s || '').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).trim();
 export function parseProduct(html, pageUrl) {
   const meta = name => { const re = new RegExp(`<meta[^>]+(?:property|name|itemprop)=["']${name}["'][^>]*>`, 'i'); const m = html.match(re); if (!m) return ''; const c = m[0].match(/content=["']([^"']*)["']/i); return c ? decode(c[1]) : ''; };
-  let title = meta('og:title') || meta('twitter:title'), image = '', ogImg = meta('og:image') || meta('twitter:image'), price = num(meta('product:price:amount') || meta('og:price:amount') || meta('price'));
+  let title = meta('og:title') || meta('twitter:title'), image = '', ogImg = meta('og:image') || meta('twitter:image'), price = num(meta('product:price:amount') || meta('og:price:amount') || meta('price')), cur = meta('product:price:currency') || meta('og:price:currency') || meta('priceCurrency');
   const walk = (o, f) => { if (!o || typeof o !== 'object') return; if (Array.isArray(o)) return o.forEach(i => walk(i, f)); f(o); Object.values(o).forEach(v => walk(v, f)); };
   for (const m of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
     let j; try { j = JSON.parse(m[1].trim()); } catch { continue; }
     walk(j, o => { const ty = [].concat(o['@type'] || []).join(','); if (/Product/i.test(ty)) { if (!title && o.name) title = decode(o.name); if (!image && o.image) { const im = [].concat(o.image)[0]; image = typeof im === 'string' ? im : (im && (im.url || im.contentUrl)) || ''; } }
-      if (!price && (/Offer/i.test(ty) || o.price || o.lowPrice)) { const p = num(o.price || o.lowPrice); if (p > 0) price = p; } });
+      if (!price && (/Offer/i.test(ty) || o.price || o.lowPrice)) { const p = num(o.price || o.lowPrice); if (p > 0) { price = p; if (o.priceCurrency) cur = o.priceCurrency; } } else if (!cur && o.priceCurrency) cur = o.priceCurrency; });
   }
   if (!price) { const m = html.match(/itemprop=["']price["'][^>]*content=["']([\d.,\s]+)["']/i); if (m) price = num(m[1]); }
   if (!image) { const m = html.match(/<(?:img|meta|link)[^>]+itemprop=["']image["'][^>]*>/i); if (m) { const v = m[0].match(/(?:content|src|href)=["']([^"']+)["']/i); if (v) image = decode(v[1]); } }
@@ -23,7 +23,10 @@ export function parseProduct(html, pageUrl) {
     for (let i = 0; i < 2; i++) title = title.replace(/\s+[|–—-]\s+[^|–—-]*\b[\w-]+\.(com\.ua|ua|com|net|shop|store)\s*$/i, '').replace(/\s+[|–—]\s+[^|–—]{2,40}$/, '');
     title = title.replace(/\s*[,;]\s*$/, '').trim(); }
   if (image && typeof image === 'string') { try { image = new URL(image, pageUrl).href; } catch { image = ''; } } else image = '';
-  return { title: title ? title.slice(0, 160) : '', image, price: price > 0 && price < 1e7 ? price : 0 };
+  if (!cur) { const m = html.match(/itemprop=["']priceCurrency["'][^>]*content=["']([A-Za-z]{3})["']/i); if (m) cur = m[1]; }
+  cur = String(cur || '').trim().toUpperCase().replace('ГРН', 'UAH').replace('$', 'USD').replace('€', 'EUR');
+  if (!['UAH', 'USD', 'EUR'].includes(cur)) cur = /\.ua(\/|$)/i.test(new URL(pageUrl).hostname + '/') ? 'UAH' : '';
+  return { title: title ? title.slice(0, 160) : '', image, price: price > 0 && price < 1e7 ? price : 0, currency: cur };
 }
 export async function readProduct(url) {
   const r = await fetch(url, { headers: { 'User-Agent': UA, 'Accept': 'text/html,application/xhtml+xml', 'Accept-Language': 'uk-UA,uk;q=0.9' }, redirect: 'follow', signal: AbortSignal.timeout(15000) });

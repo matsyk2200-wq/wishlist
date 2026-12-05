@@ -130,6 +130,7 @@ main{position:relative;margin-top:-30px;padding:0 18px calc(100px + env(safe-are
 .lnk{border:0;background:none;color:var(--mute);font-size:13px;font-weight:600;margin-top:8px;padding:6px 0;text-decoration:underline;text-underline-offset:3px}
 .bud{margin-top:8px}.bud>div:first-child{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:600;color:var(--mute);margin-bottom:4px}.bud .over{color:#d64a4a}
 .yr{font-size:18px;margin:18px 2px 4px}
+.prc{display:flex;gap:6px}.f .prc input{flex:1;min-width:0;width:auto}.f .prc select{flex:none;width:68px;min-height:48px;border:1px solid var(--line);border-radius:14px;background:var(--card);font-size:17px;font-weight:700;text-align:center;padding:0 6px}
 .plb{margin-top:8px;border:1px dashed var(--line);background:none;border-radius:10px;padding:5px 10px;font-size:13px;font-weight:700;color:var(--ink)}.plb.ok{border-style:solid;background:color-mix(in srgb,var(--mint) 60%,transparent);color:var(--mintInk)}
 .pll{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}.pli{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:6px 6px 6px 8px;box-shadow:var(--sh)}
 .pli span{flex:1;font-weight:600}.pli.dn span{text-decoration:line-through;color:var(--mute)}
@@ -209,7 +210,7 @@ nav.bn .plus svg{stroke:#fff;width:28px;height:28px;stroke-width:2.4}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 /* оновлення: якщо на сервері новіша версія, перезавантажуємось на свіжу копію */
-const APP_VER='22';
+const APP_VER='23';
 let verBusy=false;
 function checkVer(){if(verBusy)return;verBusy=true;fetch(location.pathname+'?ver='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{verBusy=false;const m=t.match(/APP_VER='(\d+)'/);if(!m||m[1]===APP_VER)return;
   const go=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);
@@ -235,7 +236,15 @@ const FB_CONFIG = {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>parseFloat(String(v||'').replace(/[\s ]/g,'').replace(',','.'))||0;
-const money=n=>Math.round(n).toLocaleString('uk-UA')+' ₴';
+const money=(n,cur)=>{const v=cur&&cur!=='UAH'&&Math.abs(n%1)>.004?n.toLocaleString('uk-UA',{minimumFractionDigits:2,maximumFractionDigits:2}):Math.round(n).toLocaleString('uk-UA');return cur==='USD'?'$'+v:cur==='EUR'?'€'+v:v+' ₴'};
+const CURS=[['UAH','₴'],['USD','$'],['EUR','€']];
+let RATES={USD:41.5,EUR:48,d:'',est:true};try{const o=JSON.parse(localStorage.getItem('wl-rates')||'{}');if(o.USD)RATES=o}catch(e){}
+const toU=x=>{const n=num(x.price),c=x.cur||'UAH';return c==='UAH'?n:n*(RATES[c]||0)};
+const sumU=l=>{const t=l.reduce((a,x)=>a+toU(x),0),fx=l.some(x=>x.cur&&x.cur!=='UAH'&&num(x.price));return (fx?'≈ ':'')+money(t)};
+(async()=>{const today=new Date().toISOString().slice(0,10);if(RATES.d===today&&!RATES.est)return;
+  try{const j=await (await fetch('https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?json',{cache:'no-store'})).json();const g=c=>+(j.find(r=>r.cc===c)||{}).rate||0;
+    if(g('USD')>1){RATES={USD:g('USD'),EUR:g('EUR'),d:today};localStorage.setItem('wl-rates',JSON.stringify(RATES));return}}catch(e){}
+  try{const j=await (await fetch('https://open.er-api.com/v6/latest/UAH')).json();const r=j&&j.rates;if(r&&r.USD){RATES={USD:1/r.USD,EUR:1/r.EUR,d:today};localStorage.setItem('wl-rates',JSON.stringify(RATES))}}catch(e){}})();
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const pad=n=>String(n).padStart(2,'0');
 const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -331,7 +340,7 @@ function card(x,i){
    <div class="ph" style="--c1:${c[1]};--c2:${c[2]}">${im?`<img src="${im}" alt="" loading="lazy">`:`<svg viewBox="0 0 64 64" aria-hidden="true">${c[3]}</svg>`}${bd?`<span class="bdg">${esc(bd)}</span>`:''}</div>
    <div class="wt">${esc(x.title)}</div>
    ${x.who==='both'&&p?`<div class="prog"><i style="width:${Math.min(100,num(x.saved)/p*100)}%"></i></div>`:''}
-   <div class="wp">${p?(num(x.lastPrice)&&num(x.lastPrice)<p&&!x.got?`<b class="drop">${esc(money(num(x.lastPrice)))}</b><s>${esc(money(p))}</s>`:`<b>${esc(money(p))}</b>`):''}${(+x.prio||2)===3?`<span class="hp">${HEART}пріоритет</span>`:''}</div></button>`;
+   <div class="wp">${p?(num(x.lastPrice)&&num(x.lastPrice)<p&&!x.got?`<b class="drop">${esc(money(num(x.lastPrice),x.cur))}</b><s>${esc(money(p,x.cur))}</s>`:`<b>${esc(money(p,x.cur))}</b>`):''}${(+x.prio||2)===3?`<span class="hp">${HEART}пріоритет</span>`:''}</div></button>`;
 }
 function profStrip(w){const p=prof(w),f=PROF.filter(([k])=>p[k]);
   return `<button class="pstrip" data-prof="${w}"><b>Розміри й смаки</b>${f.length?`<span>${f.slice(0,4).map(([k,l])=>`<i>${esc(l)}: ${esc(String(p[k]).slice(0,24))}</i>`).join('')}${f.length>4?`<i>ще ${f.length-4}</i>`:''}</span>`:`<span><i>${esc(nm(w))} ще не ${fv(w,'заповнила','заповнив')}</i></span>`}</button>`}
@@ -358,7 +367,7 @@ function eventsBody(){
   const old=(cfg.ev||[]).filter(e=>!e.rep&&nextEv(e)&&daysTo(nextEv(e))<0);
   const item=({e,n})=>{const d=daysTo(n);const ws=V().filter(x=>!x.got&&!x.idea&&sameOcc(x,e));
     const mineToGive=V().filter(x=>myGift(x)&&sameOcc(x,e)&&(!x.got||(x.gotAt&&Date.now()-x.gotAt<60*864e5)));
-    const bud=num((cfg.bud&&cfg.bud[me]||{})[e.id]),spent=mineToGive.reduce((a,x)=>a+num(x.price),0),ready=mineToGive.filter(x=>['wrapped','given'].includes(x.gs)).length;
+    const bud=num((cfg.bud&&cfg.bud[me]||{})[e.id]),spent=mineToGive.reduce((a,x)=>a+toU(x),0),ready=mineToGive.filter(x=>['wrapped','given'].includes(x.gs)).length;
     return `<div class="ev"><div class="evd"><b>${n.getDate()}</b><small>${esc(n.toLocaleDateString('uk-UA',{month:'short'}).replace('.',''))}</small></div>
      <div class="evb"><h4>${esc(e.t)}</h4><p><span class="${d<=14?'soon':''}">${d===0?'Сьогодні! 🎉':d===1?'Завтра':'Через '+d+' '+plural(d,'день','дні','днів')}</span>${e.who&&e.who!=='both'?' · '+esc(nm(e.who)):''}${mineToGive.length?' · ти даруєш '+mineToGive.length+(ready?' (готово '+ready+')':''):''}</p>
      ${bud?`<div class="bud"><div><span>Бюджет ${esc(money(bud))}</span><span class="${spent>bud?'over':''}">${spent>bud?'понад на '+esc(money(spent-bud)):'лишилось '+esc(money(bud-spent))}</span></div><div class="prog"><i style="width:${Math.min(100,spent/bud*100)}%;${spent>bud?'background:#d64a4a':''}"></i></div></div>`:''}
@@ -382,8 +391,8 @@ function memBody(){
 function profileBody(){
   if(!me)return `<div class="empty"><h3>Спершу обери, хто ти</h3><p><button class="btn main" data-act="who">Обрати</button></p></div>`;
   const mine=V().filter(x=>x.who===me&&!x.idea),open=mine.filter(x=>!x.got),gifts=V().filter(x=>myGift(x)&&!x.got);const pm=prof(me),pf=PROF.filter(([k])=>pm[k]);
-  return `<div class="card"><h3>Мій список</h3><div class="stats"><div><span>Бажань</span><b>${open.length}</b></div><div><span>На суму</span><b>${esc(money(open.reduce((a,x)=>a+num(x.price),0)))}</b></div><div><span>Здійснилось</span><b>${mine.length-open.length}</b></div></div></div>
-  <div class="card"><h3>Я дарую ${esc(nm(other(me)))}</h3>${gifts.length?gifts.map(x=>`<div class="rowl"><div class="grow"><b>${esc(x.title)}${x.idea?' 🤫':''}</b><small>${esc([gsLabel(x),num(x.price)?money(num(x.price)):'',x.occ].filter(Boolean).join(' · '))}</small></div><button class="btn sm" data-open="${esc(x.id)}">Відкрити</button></div>`).join('')+`<p class="hint">Разом: ${esc(money(gifts.reduce((a,x)=>a+num(x.price),0)))}. ${esc(nm(other(me)))} цього не бачить.</p>`:`<p class="hint" style="margin:0">Поки нічого. Відкрий список ${esc(nm(other(me)))} і натисни «Подарую я» на бажанні.</p>`}</div>
+  return `<div class="card"><h3>Мій список</h3><div class="stats"><div><span>Бажань</span><b>${open.length}</b></div><div><span>На суму</span><b>${esc(sumU(open))}</b></div><div><span>Здійснилось</span><b>${mine.length-open.length}</b></div></div></div>
+  <div class="card"><h3>Я дарую ${esc(nm(other(me)))}</h3>${gifts.length?gifts.map(x=>`<div class="rowl"><div class="grow"><b>${esc(x.title)}${x.idea?' 🤫':''}</b><small>${esc([gsLabel(x),num(x.price)?money(num(x.price),x.cur):'',x.occ].filter(Boolean).join(' · '))}</small></div><button class="btn sm" data-open="${esc(x.id)}">Відкрити</button></div>`).join('')+`<p class="hint">Разом: ${esc(sumU(gifts))}. ${esc(nm(other(me)))} цього не бачить.</p>`:`<p class="hint" style="margin:0">Поки нічого. Відкрий список ${esc(nm(other(me)))} і натисни «Подарую я» на бажанні.</p>`}</div>
   <div class="card"><h3>Мої розміри й смаки</h3>${pf.length?pf.map(([k,l])=>`<div class="rowl"><div class="grow"><small>${esc(l)}</small><b>${esc(pm[k])}</b></div></div>`).join(''):`<p class="hint" style="margin:0 0 8px">Заповни, щоб ${esc(nm(other(me)))} не ${fv(other(me),'вгадувала','вгадував')}: розміри, улюблене й що не дарувати.</p>`}<div class="dact" style="justify-content:flex-start"><button class="btn sm" data-act="profed">${pf.length?'Змінити':'Заповнити'}</button></div></div>
   <div class="card"><h3>Сповіщення на телефон</h3>${(()=>{const st=pushState();
     if(st==='on')return `<div class="rowl"><div class="grow"><b>Увімкнено ✓</b><small>За 2 тижні, за тиждень (якщо подарунок не обрано), за день і в день події, о 9:00. А ще коли ${esc(nm(other(me)))} додає нове бажання.</small></div><button class="btn sm ghost" data-act="pushoff">Вимкнути</button></div>`;
@@ -446,9 +455,9 @@ function detail(x){
   if((mine||both)&&!x.idea)acts+=`<button class="btn wide" data-got=""${esc(x.id)}">${x.got?'Повернути в бажання':both?'Здійснили 🎉':'Отримано 🎉'}</button>`;
   acts+=`<button class="btn" data-ed="${esc(x.id)}">Змінити</button><button class="btn danger" data-del="${esc(x.id)}">Видалити</button>`;
   openDlg(`<div class="det"><div class="dph" style="--c1:${c[1]};--c2:${c[2]}">${im?`<img src="${im}" alt="">`:`<svg viewBox="0 0 64 64" aria-hidden="true">${c[3]}</svg>`}</div>
-   <h3>${esc(x.title)}</h3>${p?`<div class="dpr">${num(x.lastPrice)&&num(x.lastPrice)<p?`<span class="drop">${esc(money(num(x.lastPrice)))}</span> <s style="font-size:16px;color:var(--mute);font-weight:600">${esc(money(p))}</s>`:esc(money(p))}</div>`:''}${x.lastPrice&&x.pchk?`<p class="hint" style="margin:2px 0 0">Ціну за посиланням перевірено ${esc(new Date(x.pchk).toLocaleDateString('uk-UA',{day:'numeric',month:'long'}))}${num(x.lastPrice)<p?' · дешевше на '+esc(money(p-num(x.lastPrice))):''}</p>`:''}
+   <h3>${esc(x.title)}</h3>${p?`<div class="dpr">${num(x.lastPrice)&&num(x.lastPrice)<p?`<span class="drop">${esc(money(num(x.lastPrice),x.cur))}</span> <s style="font-size:16px;color:var(--mute);font-weight:600">${esc(money(p,x.cur))}</s>`:esc(money(p,x.cur))}${x.cur&&x.cur!=='UAH'?`<small style="font-size:14px;color:var(--mute);font-weight:600"> ≈ ${esc(money(toU(x)))}</small>`:''}</div>`:''}${x.lastPrice&&x.pchk?`<p class="hint" style="margin:2px 0 0">Ціну за посиланням перевірено ${esc(new Date(x.pchk).toLocaleDateString('uk-UA',{day:'numeric',month:'long'}))}${num(x.lastPrice)<p?' · дешевше на '+esc(money(p-num(x.lastPrice),x.cur)):''}</p>`:''}
    <div class="tags">${x.idea?'<span>Таємна ідея 🤫</span>':`<span>${esc(PRIO[+x.prio||2])}</span>`}<span>${esc(c[0])}</span>${x.occ?`<span>${esc(x.occ)}</span>`:''}${x.size?`<span>${esc(x.size)}</span>`:''}<span>${esc(both?'Разом':nm(x.who))}</span></div>
-   ${both&&p?`<p class="hint" style="margin:0 0 6px">Відкладено ${esc(money(sv))} з ${esc(money(p))} · лишилось ${esc(money(Math.max(0,p-sv)))}</p><div class="prog" style="margin:0 0 8px"><i style="width:${Math.min(100,sv/p*100)}%"></i></div>`:''}
+   ${both&&p?`<p class="hint" style="margin:0 0 6px">Відкладено ${esc(money(sv,x.cur))} з ${esc(money(p,x.cur))} · лишилось ${esc(money(Math.max(0,p-sv),x.cur))}</p><div class="prog" style="margin:0 0 8px"><i style="width:${Math.min(100,sv/p*100)}%"></i></div>`:''}
    ${x.note?`<div class="nt">${esc(x.note)}</div>`:''}${step}
    <div class="acts">${acts}</div></div>`);
 }
@@ -460,7 +469,7 @@ function wishForm(x){
   openDlg(`<h3>${idea?(n?'Таємна ідея':'Змінити ідею')+' 🤫':n?'Нове бажання':'Змінити бажання'}</h3><form id="wf">
    <div class="f"><label>Фото</label><div class="phin"><img id="wim" alt="" ${img?`src="${img}"`:'hidden'}><label class="btn sm">${img?'Замінити':'Додати фото'}<input type="file" id="wfi" accept="image/*" hidden></label><button type="button" class="btn sm ghost" id="wrm" ${img?'':'hidden'}>Прибрати</button></div></div>
    <div class="f"><label for="wt">${idea?'Ідея подарунка':'Що хочеш'}</label><input id="wt" required maxlength="120" value="${esc(x.title)}" placeholder="Наприклад, бездротові навушники"></div>
-   <div class="two"><div class="f"><label for="wp">Ціна, ₴</label><input id="wp" inputmode="decimal" maxlength="12" value="${esc(x.price)}" placeholder="0"></div>
+   <div class="two"><div class="f"><label for="wp">Ціна</label><div class="prc"><input id="wp" inputmode="decimal" maxlength="12" value="${esc(x.price)}" placeholder="0"><select id="wcur" aria-label="Валюта">${CURS.map(([k,sy])=>`<option value="${k}" ${(x.cur||'UAH')===k?'selected':''}>${sy}</option>`).join('')}</select></div></div>
    <div class="f"><label for="wc">Категорія</label><select id="wc">${Object.entries(CATS).map(([k,v])=>`<option value="${k}" ${x.cat===k?'selected':''}>${esc(v[0])}</option>`).join('')}</select></div></div>
    <div class="f" ${idea?'hidden':''}><label>Наскільки хочеться</label><div class="seg">${[3,2,1].map(p=>`<label><input type="radio" name="pr" value="${p}" ${(+x.prio||2)===p?'checked':''}><span>${PRIO[p]}</span></label>`).join('')}</div></div>
    <div class="f"><label for="wu">Посилання на товар</label><div class="cpy" style="margin:0"><input id="wu" inputmode="url" maxlength="600" value="${esc(x.url)}" placeholder="https://rozetka.com.ua/…" style="height:48px;font-size:16px">${cfg.fx?'<button type="button" class="btn sm main" id="wfx" style="min-height:48px">Заповнити</button>':''}</div><small class="hint" id="wfxs" style="margin:2px 0 0">${cfg.fx?'Встав посилання, і назва, фото й ціна підтягнуться самі':''}</small></div>
@@ -473,17 +482,17 @@ function wishForm(x){
   $('#wrm').onclick=()=>{img='';$('#wim').hidden=true;$('#wrm').hidden=true};
   const fill=async()=>{const u=safeUrl(cleanUrl($('#wu').value));if(u&&u!==$('#wu').value.trim())$('#wu').value=u;if(!u||!cfg.fx)return;const st=$('#wfxs');st.textContent='Шукаю назву, фото й ціну…';
     try{const r=await fetch(cfg.fx+'/?url='+encodeURIComponent(u));const j=await r.json();if(!r.ok||j.error)throw new Error(j.error||r.status);
-      if(j.title&&!$('#wt').value.trim())$('#wt').value=String(j.title).slice(0,120);if(j.price&&!$('#wp').value.trim())$('#wp').value=String(Math.round(j.price));
+      if(j.title&&!$('#wt').value.trim())$('#wt').value=String(j.title).slice(0,120);if(j.price&&!$('#wp').value.trim()){$('#wp').value=String(Math.round(j.price*100)/100);if(['UAH','USD','EUR'].includes(j.currency))$('#wcur').value=j.currency}
       if(j.image&&!img){try{const ib=await (await fetch(cfg.fx+'/img?url='+encodeURIComponent(j.image))).blob();img=await shrink(ib,720,150000);$('#wim').src=img;$('#wim').hidden=false;$('#wrm').hidden=false}catch(e){}}
       if(!j.title&&!j.price&&!j.image){const g=slugTitle(u);if(g&&!$('#wt').value.trim())$('#wt').value=g;
         st.textContent='Цей магазин не дозволяє автоматично читати свої сторінки. '+(g?'Назву взяв з посилання, ціну й фото додай вручну':'Заповни вручну');return}
-      st.textContent=[j.title?'назва ✓':'',j.price?'ціна ✓':'',img?'фото ✓':''].filter(Boolean).join(' · ')+(j.price?'':' · ціни на сторінці немає, можливо це не сторінка товару')}
+      st.textContent=[j.title?'назва ✓':'',j.price?'ціна ✓'+(j.currency&&j.currency!=='UAH'?' ('+j.currency+')':''):'',img?'фото ✓':''].filter(Boolean).join(' · ')+(j.price?'':' · ціни на сторінці немає, можливо це не сторінка товару')}
     catch(e){st.textContent='Не вдалося підтягнути: сайт не пускає. Заповни вручну'}};
   if($('#wfx'))$('#wfx').onclick=fill;
   $('#wu').addEventListener('paste',()=>setTimeout(()=>{if(cfg.fx&&!$('#wt').value.trim())fill()},60));
   $('#wfi').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{img=await shrink(f,720,150000);$('#wim').src=img;$('#wim').hidden=false;$('#wrm').hidden=false}catch(er){toast('Не вдалося прочитати фото')}};
   $('#wf').onsubmit=e=>{e.preventDefault();const t=$('#wt').value.trim();if(!t)return;const who=dlg.querySelector('input[name=who]:checked').value;
-    put({...x,who,title:t,price:$('#wp').value.trim(),cat:$('#wc').value,prio:+dlg.querySelector('input[name=pr]:checked').value,url:cleanUrl($('#wu').value),occ:$('#wo').value.trim(),size:$('#ws').value.trim(),note:$('#wn').value.trim(),img,res:who===x.who?(x.res||''):''});
+    put({...x,who,title:t,price:$('#wp').value.trim(),cur:$('#wcur').value,cat:$('#wc').value,prio:+dlg.querySelector('input[name=pr]:checked').value,url:cleanUrl($('#wu').value),occ:$('#wo').value.trim(),size:$('#ws').value.trim(),note:$('#wn').value.trim(),img,res:who===x.who?(x.res||''):''});
     const dup=n&&V().find(o=>o.got&&o.title.trim().toLowerCase()===t.toLowerCase());
     ov.classList.remove('open');view='home';tab=who;render();toast(dup?'Схоже, «'+dup.title+'» вже дарували раніше':idea?'Ідею збережено':n?'Бажання додано':'Збережено')};
 }
@@ -494,11 +503,11 @@ function shrink(f,m,lim){return new Promise((ok,no)=>{const u=URL.createObjectUR
 function pickAvatar(w){if(!w)return;const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=async()=>{const f=i.files[0];if(!f)return;try{const d=await shrink(f,240,40000);cfg={...cfg,[w+'Img']:d};saveCfg();toast('Фото оновлено')}catch(e){toast('Не вдалося прочитати фото')}};i.click()}
 function saveDlg(x){
   const p=num(x.price),sv=num(x.saved);
-  openDlg(`<h3>Відкласти на «${esc(x.title)}»</h3><p class="hint" style="margin:-6px 0 12px">Уже відкладено ${esc(money(sv))}${p?' з '+esc(money(p)):''}.</p><form id="sf">
-   <div class="f"><label for="sa">Сума, ₴</label><input id="sa" inputmode="decimal" maxlength="12" placeholder="Скільки додати"></div>
+  openDlg(`<h3>Відкласти на «${esc(x.title)}»</h3><p class="hint" style="margin:-6px 0 12px">Уже відкладено ${esc(money(sv,x.cur))}${p?' з '+esc(money(p,x.cur)):''}.</p><form id="sf">
+   <div class="f"><label for="sa">Сума, ${esc((CURS.find(c=>c[0]===(x.cur||'UAH'))||CURS[0])[1])}</label><input id="sa" inputmode="decimal" maxlength="12" placeholder="Скільки додати"></div>
    <div class="dact"><button type="button" class="btn ghost" id="sset">Задати загальну</button><span class="sp"></span><button class="btn main">Додати</button></div></form>`);
-  $('#sset').onclick=()=>{const v=num($('#sa').value);put({...x,saved:Math.max(0,v)});ov.classList.remove('open');toast('Відкладено тепер '+money(v))};
-  $('#sf').onsubmit=e=>{e.preventDefault();const v=num($('#sa').value);if(!v)return;const nv=Math.max(0,sv+v);put({...x,saved:nv});ov.classList.remove('open');toast(p&&nv>=p?'Зібрали всю суму! 🎉':'Додано '+money(v),()=>put({...x,saved:sv}))};
+  $('#sset').onclick=()=>{const v=num($('#sa').value);put({...x,saved:Math.max(0,v)});ov.classList.remove('open');toast('Відкладено тепер '+money(v,x.cur))};
+  $('#sf').onsubmit=e=>{e.preventDefault();const v=num($('#sa').value);if(!v)return;const nv=Math.max(0,sv+v);put({...x,saved:nv});ov.classList.remove('open');toast(p&&nv>=p?'Зібрали всю суму! 🎉':'Додано '+money(v,x.cur),()=>put({...x,saved:sv}))};
 }
 function evForm(e){
   const n=!e;e=e||{id:uid(),t:'',d:'',rep:true,who:'both'};
