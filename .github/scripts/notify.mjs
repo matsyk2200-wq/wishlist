@@ -74,6 +74,11 @@ if (last) {
     // спільні мрії не мають автора, тож не сповіщаємо, щоб не дублювати тому, хто додав
   }
 }
+// натяки 😉 (лише на власні звичайні бажання)
+if (last) for (const x of wishes) {
+  if (x.idea || x.got || !['a', 'b'].includes(x.who) || !(Number(x.hintAt || 0) > last && Number(x.hintAt) <= now)) continue;
+  msgs.push({ to: other(x.who), tag: 'hint-' + x.id, title: `${nm(x.who)} дуже ${fem(x.who) ? 'хоче' : 'хоче'} 😉`, body: x.title });
+}
 st.last = now;
 
 // --- стеження за ціною (кожне посилання не частіше ніж раз на 6 год, до 15 за запуск)
