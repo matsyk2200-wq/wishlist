@@ -15,7 +15,9 @@ function parseProduct(html, pageUrl) {
   }
   if (!price) { const m = html.match(/itemprop=["']price["'][^>]*content=["']([\d.,\s]+)["']/i); if (m) price = num(m[1]); }
   if (!title) { const m = html.match(/<title[^>]*>([^<]+)<\/title>/i); if (m) title = decode(m[1]); }
-  if (title) title = title.replace(/\s*[|–—-]\s*(купити|ціна|rozetka|prom|епіцентр|epicentr).*$/i, '').replace(/^Купити\s+/i, '').trim();
+  if (title) { title = title.replace(/\s+[|–—-]\s+(купити|ціна|rozetka|prom|епіцентр|epicentr)(?![\wа-яіїєґ]).*$/i, '').replace(/^Купити\s+/i, '');
+    for (let i = 0; i < 2; i++) title = title.replace(/\s+[|–—-]\s+[^|–—-]*\b[\w-]+\.(com\.ua|ua|com|net|shop|store)\s*$/i, '').replace(/\s+[|–—]\s+[^|–—]{2,40}$/, '');
+    title = title.replace(/\s*[,;]\s*$/, '').trim(); }
   if (image && typeof image === 'string') { try { image = new URL(image, pageUrl).href; } catch { image = ''; } } else image = '';
   return { title: title ? title.slice(0, 160) : '', image, price: price > 0 && price < 1e7 ? price : 0 };
 }

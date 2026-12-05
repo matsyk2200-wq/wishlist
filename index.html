@@ -189,8 +189,10 @@ nav.bn .plus svg{stroke:#fff;width:28px;height:28px;stroke-width:2.4}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.tags span{font-size:13px;font-weight:600;background:var(--soft);border-radius:9px;padding:4px 10px}
 .det .nt{white-space:pre-line;color:var(--mute);overflow-wrap:anywhere}
 .det .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}.det .acts .wide{grid-column:1/-1}
-.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));background:#3a2620;color:#fff;padding:12px 18px;border-radius:14px;display:flex;gap:12px;align-items:center;z-index:30;max-width:calc(100% - 32px);font-size:14px;transform:translate(-50%,40px);opacity:0;transition:transform .35s cubic-bezier(.2,.9,.3,1.2),opacity .25s;pointer-events:none}
-.toast.show{transform:translate(-50%,0);opacity:1;pointer-events:auto}.toast button{background:none;border:0;color:#ffc9b3;font-weight:800;min-height:32px}
+.toast{position:fixed;left:16px;right:16px;margin:0 auto;width:fit-content;max-width:520px;bottom:calc(96px + env(safe-area-inset-bottom));background:#3a2620;color:#fff;padding:12px 14px 12px 18px;border-radius:16px;display:flex;gap:14px;align-items:center;z-index:30;font-size:14px;line-height:1.35;box-shadow:0 12px 30px -12px rgba(0,0,0,.45);transform:translateY(30px);opacity:0;transition:transform .35s cubic-bezier(.2,.9,.3,1.2),opacity .25s;pointer-events:none}
+.toast.show{transform:none;opacity:1;pointer-events:auto}
+#tmsg{flex:1;min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.toast button{flex:none;background:rgba(255,255,255,.12);border:0;border-radius:10px;padding:0 12px;color:#ffc9b3;font-weight:800;min-height:36px;white-space:nowrap}
 </style>
 <nav class="bn"><div class="in">
   <button data-nav="mine"><svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M3 7h18v3H3zM12 7v13M12 7c-2-4-7-3-5 0M12 7c2-4 7-3 5 0"/></svg>Головна</button>
@@ -207,7 +209,7 @@ nav.bn .plus svg{stroke:#fff;width:28px;height:28px;stroke-width:2.4}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
 /* оновлення: якщо на сервері новіша версія, перезавантажуємось на свіжу копію */
-const APP_VER='19';
+const APP_VER='20';
 let verBusy=false;
 function checkVer(){if(verBusy)return;verBusy=true;fetch(location.pathname+'?ver='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{verBusy=false;const m=t.match(/APP_VER='(\d+)'/);if(!m||m[1]===APP_VER)return;
   const go=()=>location.replace(location.pathname+'?v='+m[1]+location.hash);
@@ -583,7 +585,8 @@ function setDlg(){
   $('#cf').onsubmit=e=>{e.preventDefault();const a=$('#na').value.trim()||'Влад',b=$('#nb').value.trim()||'Кохана',m=dlg.querySelector('input[name=me]:checked')?.value;
     const ch=a!==cfg.a||b!==cfg.b;cfg={...cfg,a,b};ov.classList.remove('open');if(m&&m!==me){me=m;tab=m;try{localStorage.setItem(LSME,m)}catch(er){}}if(ch)saveCfg();else{keepLocal();render()}};
 }
-function remove(id){const x=W.find(v=>v.id===id);if(!x)return;del(id);toast('Видалено: '+x.title,()=>put(x))}
+const short=t=>{t=String(t||'');return t.length>40?t.slice(0,38).trim()+'…':t};
+function remove(id){const x=W.find(v=>v.id===id);if(!x)return;del(id);toast('Видалено «'+short(x.title)+'»',()=>put(x))}
 
 /* ---------- events ---------- */
 $('#set').onclick=setDlg;
