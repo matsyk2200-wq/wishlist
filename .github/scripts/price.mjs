@@ -4,14 +4,20 @@ const num = v => { const n = parseFloat(String(v ?? '').replace(/[\s ]/g, '').r
 const decode = s => String(s || '').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).trim();
 export function parseProduct(html, pageUrl) {
   const meta = name => { const re = new RegExp(`<meta[^>]+(?:property|name|itemprop)=["']${name}["'][^>]*>`, 'i'); const m = html.match(re); if (!m) return ''; const c = m[0].match(/content=["']([^"']*)["']/i); return c ? decode(c[1]) : ''; };
-  let title = meta('og:title') || meta('twitter:title'), image = meta('og:image') || meta('twitter:image'), price = num(meta('product:price:amount') || meta('og:price:amount') || meta('price'));
+  let title = meta('og:title') || meta('twitter:title'), image = '', ogImg = meta('og:image') || meta('twitter:image'), price = num(meta('product:price:amount') || meta('og:price:amount') || meta('price'));
   const walk = (o, f) => { if (!o || typeof o !== 'object') return; if (Array.isArray(o)) return o.forEach(i => walk(i, f)); f(o); Object.values(o).forEach(v => walk(v, f)); };
   for (const m of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
     let j; try { j = JSON.parse(m[1].trim()); } catch { continue; }
-    walk(j, o => { const ty = [].concat(o['@type'] || []).join(','); if (/Product/i.test(ty)) { if (!title && o.name) title = decode(o.name); if (!image && o.image) image = [].concat(o.image)[0]?.url || [].concat(o.image)[0]; }
+    walk(j, o => { const ty = [].concat(o['@type'] || []).join(','); if (/Product/i.test(ty)) { if (!title && o.name) title = decode(o.name); if (!image && o.image) { const im = [].concat(o.image)[0]; image = typeof im === 'string' ? im : (im && (im.url || im.contentUrl)) || ''; } }
       if (!price && (/Offer/i.test(ty) || o.price || o.lowPrice)) { const p = num(o.price || o.lowPrice); if (p > 0) price = p; } });
   }
   if (!price) { const m = html.match(/itemprop=["']price["'][^>]*content=["']([\d.,\s]+)["']/i); if (m) price = num(m[1]); }
+  if (!image) { const m = html.match(/<(?:img|meta|link)[^>]+itemprop=["']image["'][^>]*>/i); if (m) { const v = m[0].match(/(?:content|src|href)=["']([^"']+)["']/i); if (v) image = decode(v[1]); } }
+  const generic = s => !s || /logo|share|sharing|default|placeholder|favicon|og[-_]?image|banner|social/i.test(s);
+  if (!image && !generic(ogImg)) image = ogImg;
+  if (!image) { for (const m of html.matchAll(/<img[^>]+>/gi)) { const tag = m[0], src = (tag.match(/(?:data-src|data-original|src)=["']([^"']+\.(?:jpe?g|png|webp)[^"']*)["']/i) || [])[1];
+      if (src && /product|goods|gallery|catalog|item|main/i.test(tag) && !generic(src) && !/\b(?:\d{2}x\d{2}|icon|sprite)\b/i.test(src)) { image = decode(src); break; } } }
+  if (!image) image = ogImg;
   if (!title) { const m = html.match(/<title[^>]*>([^<]+)<\/title>/i); if (m) title = decode(m[1]); }
   if (title) { title = title.replace(/\s+[|–—-]\s+(купити|ціна|rozetka|prom|епіцентр|epicentr)(?![\wа-яіїєґ]).*$/i, '').replace(/^Купити\s+/i, '');
     for (let i = 0; i < 2; i++) title = title.replace(/\s+[|–—-]\s+[^|–—-]*\b[\w-]+\.(com\.ua|ua|com|net|shop|store)\s*$/i, '').replace(/\s+[|–—]\s+[^|–—]{2,40}$/, '');
